@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador de resonancia magnética</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Sans+Condensed:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+
+<!-- Pantalla de inicio: elegir el modo (js/app.js) -->
+<div id="inicio" hidden>
+  <div class="inicio-caja">
+    <img class="inicio-logo" src="img/logo.png" alt="Sanatorio de la Cañada" onerror="this.hidden=true">
+    <h1>Simulador de resonancia magnética</h1>
+    <p class="mute">Elegí el campo y el modo para empezar. Los dos se pueden cambiar después desde arriba.</p>
+    <div class="sub">Campo magnético</div>
+    <div class="seg" id="inicioCampo" role="group" aria-label="Campo magnético al empezar"><button data-b="0.55">0,55 T</button><button data-b="1.5" aria-pressed="true">1,5 T</button></div>
+    <div class="sub">Modo</div>
+    <div class="inicio-opciones">
+      <button class="opcion" data-modo="principiante"><b>Principiante</b><span>Para estudiantes. Los controles básicos (TR, TE, TI, flip, FOV, matriz, espesor, NEX) y explicaciones paso a paso.</span></button>
+      <button class="opcion" data-modo="avanzado"><b>Avanzado</b><span>Para egresados. Todos los controles: tren de ecos (ETL, ESP, refoco), bSSFP, ancho de banda, inhomogeneidad y gráficos detallados.</span></button>
+    </div>
+    <p class="credito">© 2026 Lic. Roman J Periolo M.P. 10-00558-3 + Claude</p>
+  </div>
+</div>
+
+<header class="band">
+  <div class="tit">
+    <h1>Simulador de resonancia magnética</h1>
+    <div class="botonera"><div class="seg" id="campoSeg" role="group" aria-label="Campo magnético"><span class="sub">Campo</span><button data-b="0.55">0,55 T</button><button data-b="1.5">1,5 T</button></div>
+    <button class="btn" id="btnModo" title="Cambiar de modo">Modo: –</button></div>
+  </div>
+  <p class="mute">Mové los parámetros y mirá cómo cambia la imagen. Fantoma sintético de cerebro axial; los valores son aproximados y sirven para entender el porqué, no para copiar protocolos.</p>
+  <nav>
+    <a href="#fundamentos">0 · Fundamentos</a>
+    <a href="#contraste">1 · Contraste</a>
+    <a href="#parametros">2 · Parámetros y SNR</a>
+    <a href="#espacio-k">3 · Espacio k</a>
+    <a href="#artefactos">4 · Artefactos</a>
+    <a href="#tecnicas">5 · Técnicas</a>
+    <a href="#evaluacion">6 · Evaluación</a>
+  </nav>
+</header>
+
+<!-- ===== Imagen de base de las pestañas 2, 3 y 4 (js/imagen.js) ===== -->
+<div class="band fuente" id="fuente" hidden>
+  <div class="fuente-fila">
+    <span class="sub">Imagen de base</span>
+    <div class="seg" id="fuenteSeg"><button data-f="fantoma">Fantoma</button><button data-f="real" disabled>Imagen real</button></div>
+    <button class="btn" id="fBtn">Cargar imágenes…</button>
+    <input type="file" id="fArch" multiple hidden>
+    <div class="row" id="rCorte" hidden><label for="fCorte">Imagen de la serie</label><input id="fCorte" type="range" min="0" max="0" step="1" value="0"><output id="oCorte"></output></div>
+  </div>
+  <p class="note" id="fEstado">Podés cargar una imagen o una serie entera (seleccioná todos los archivos con Ctrl+A): PNG, JPG o DICOM, también como los exporta el PACS (comprimidos sin pérdida y con la serie entera en un archivo). No elijas el DICOMDIR: las imágenes están en las subcarpetas.</p>
+  <p class="note warn"><b>Solo imágenes anonimizadas:</b> sin nombre, DNI ni fecha, ni en el nombre del archivo ni escritos sobre la imagen. La imagen queda solo en la memoria de esta pestaña: no se copia, no se guarda y no se envía a ningún lado; al recargar la página se pierde.</p>
+  <p class="note" id="fNota" hidden>Con imagen real: la imagen ya trae su propio ruido y su resolución, así que el simulador trabaja encima y nunca puede quedar mejor que la original. El espacio k se calcula a partir de la imagen (solo magnitud): no es el dato crudo del equipo. Se supone que el lado más largo de la imagen ocupa 240 mm. El contraste no cambia con TR y TE: una sola imagen no trae el T1 y el T2 de cada píxel.</p>
+</div>
+
+<!-- ===== 0 FUNDAMENTOS (js/vista-fundamentos.js) ===== -->
+<section class="view band" id="v-fundamentos">
+  <p class="note prin"><b>Para empezar:</b> acá se ve qué le pasa a la magnetización del tejido (la flecha celeste, <b>M</b>) durante una secuencia. Elegí una escena y tocá ▶. Las flechas finitas son grupos de espines que giran a velocidades apenas distintas: su suma es M. La antena solo recibe señal de la parte de M que está acostada en el plano transversal (<b>Mxy</b>). Arrastrá el dibujo con el mouse para mirarlo desde otro lado.</p>
+  <div class="stage">
+    <div class="img"><canvas id="cvF" width="512" height="512" aria-label="Vector de magnetización en 3D"></canvas><span class="tag" id="tagF"></span><span class="ax">Arrastrá para girar</span></div>
+    <div>
+      <div class="ctl">
+        <div class="sub" style="margin-top:0">Escena</div>
+        <div class="seg" id="fEsc"></div>
+        <div class="seg"><button class="btn pri" id="fPlay">▶ Reproducir</button><button class="btn" id="fPaso">Paso ⏭</button><button class="btn" id="fIni">↺ Desde el principio</button></div>
+        <div class="row"><label for="fT">Tiempo</label><input id="fT" type="range" min="0" max="1000" step="1" value="0"><output id="oFT"></output></div>
+        <div class="sub">Tejido</div>
+        <div class="seg" id="fTej"></div>
+        <div class="sub">Cómo se mira</div>
+        <div class="seg" id="fMarco"><button data-m="rot">Sistema rotante</button><button data-m="lab">Sistema de laboratorio</button></div>
+        <div class="row" id="rFInh"><label for="fInh">Inhomogeneidad del campo</label><input id="fInh" type="range" min="0" max="40" step="1"><output id="oFInh"></output></div>
+        <div class="row avz" id="rFAng"><label for="fAng">Ángulo de excitación</label><input id="fAng" type="range" min="10" max="180" step="5"><output id="oFAng"></output></div>
+        <div class="row avz" id="rFRef"><label for="fRef">Ángulo de refoco</label><input id="fRef" type="range" min="60" max="180" step="5"><output id="oFRef"></output></div>
+        <div class="row avz" id="rFTE"><label for="fTE">TE</label><input id="fTE" type="range" min="20" max="300" step="5"><output id="oFTE"></output></div>
+      </div>
+      <div class="facts" id="fFacts"></div>
+      <p class="note" id="fTexto"></p>
+    </div>
+  </div>
+  <div style="margin-top:28px">
+    <h2>Mz y Mxy en el tiempo (relativos a M0)</h2>
+    <div class="fig" id="fGraf"><svg></svg><div class="tip"></div></div>
+    <p class="note" id="fMarcoNota"></p>
+  </div>
+  <p class="note warn">Simplificaciones de esta pestaña: los pulsos son instantáneos (en el equipo duran unos milisegundos) y no hay gradientes. El desfase T2* se arma con grupos de espines cuyas frecuencias siguen una distribución lorentziana, que da una caída exponencial; en el equipo la forma depende del campo y del vóxel. La "inhomogeneidad del campo" es un control para experimentar (ancho a media altura de la distribución que se suma a la del tejido), no un valor medido de un equipo: en 0 Hz queda solo el T2* del tejido. En el sistema de laboratorio la precesión va en cámara lenta. Los T1, T2 y T2* son los del cuadro de fuentes del pie de página (los marcados "sin fuente" son provisorios).</p>
+</section>
+
+<!-- ===== 1 CONTRASTE (js/vista-contraste.js) ===== -->
+<section class="view band" id="v-contraste">
+  <p class="note prin"><b>Para empezar:</b> el <b>TR</b> es el tiempo entre una excitación y la siguiente: decide cuánto se recupera cada tejido (eso depende de su T1). El <b>TE</b> es el momento en que se lee el eco: decide cuánto se perdió de señal (eso depende de su T2). TR y TE cortos dan una imagen T1; TR y TE largos, una T2; TR largo y TE corto, una DP. Tocá los botones de ponderaciones y mirá qué tejido brilla en cada una y por qué (las barras y las curvas de abajo).</p>
+  <div class="aviso" id="avisoC" role="alert" hidden></div>
+  <div class="stage">
+    <div>
+      <div class="comparar" id="cmpC">
+        <div class="img"><canvas id="imgC" width="256" height="256"></canvas><span class="tag" id="tagC"></span><span class="ax">Fase ↕ · Frecuencia ↔</span></div>
+        <div class="img ref" id="refC" hidden><canvas id="imgRef" width="256" height="256" aria-label="Imagen fijada para comparar"></canvas><span class="tag" id="tagRef"></span><span class="ax">Fijada</span></div>
+      </div>
+      <div class="seg cmp-botones"><button class="btn" id="btnFijar">Fijar para comparar</button><button class="btn" id="btnQuitar" hidden>Quitar comparación</button></div>
+      <p class="mute cmp-nota" id="cmpNota">Fijá la imagen, cambiá la secuencia, un parámetro o el campo, y mirá las dos lado a lado.</p>
+    </div>
+    <div>
+      <div class="ctl">
+        <div class="sub" style="margin-top:0">Ponderaciones típicas</div>
+        <div class="seg" id="presets"></div>
+        <div class="sub">Secuencia</div>
+        <div class="seg" id="seqs"></div>
+        <p class="equipo" id="seqEquipo"></p>
+        <div class="row"><label for="cTR">TR</label><input id="cTR" type="range" min="50" max="10000" step="10"><output id="oTR"></output></div>
+        <div class="row" id="rTE"><label for="cTE">TE</label><input id="cTE" type="range" min="4" max="250" step="1"><output id="oTE"></output></div>
+        <div class="row" id="rTI"><label for="cTI">TI</label><input id="cTI" type="range" min="30" max="3500" step="5"><output id="oTI"></output></div>
+        <div class="row" id="rFA"><label for="cFA">Ángulo (flip)</label><input id="cFA" type="range" min="5" max="90" step="1"><output id="oFA"></output></div>
+        <div class="row avz" id="rETL1"><label for="cETL">Factor turbo (ETL)</label><input id="cETL" type="range" min="1" max="32" step="1"><output id="oETL1"></output></div>
+        <div class="row avz" id="rESP"><label for="cESP">Espaciado ecos (ESP)</label><input id="cESP" type="range" min="5" max="20" step="0.5"><output id="oESP"></output></div>
+        <div class="row avz" id="rALFA"><label for="cALFA">Ángulo de refoco</label><input id="cALFA" type="range" min="60" max="180" step="5"><output id="oALFA"></output></div>
+        <div class="row avz" id="rPPM"><label for="cPPM">Inhomogeneidad máx.</label><input id="cPPM" type="range" min="0" max="10" step="0.5"><output id="oPPM"></output></div>
+        <div class="sub">Señal de cada tejido (relativa al más brillante)</div>
+        <div class="bars" id="bars"></div>
+      </div>
+      <div class="facts" id="segFacts"></div>
+      <p class="note warn" id="segPasa" hidden></p>
+      <details class="ctl paciente" id="paciente">
+        <summary><b>Datos del paciente y SAR</b> <span class="mute" id="pacResumen">(como en el registro del equipo)</span></summary>
+        <div class="pac-fila">
+          <label>Peso <input type="text" id="pacPeso" inputmode="decimal" autocomplete="off"> kg</label>
+          <label>Altura <input type="text" id="pacAlt" inputmode="numeric" autocomplete="off"> cm</label>
+          <label>Edad <input type="text" id="pacEdad" inputmode="numeric" autocomplete="off"> años</label>
+        </div>
+        <p class="note" id="pacEstado"></p>
+        <div id="pacTexto"></div>
+      </details>
+      <p class="note" id="nullInfo"></p>
+    </div>
+  </div>
+  <div style="margin-top:28px">
+    <div class="diag-cab"><h2>Diagrama de la secuencia</h2><button class="btn" id="btnAnimar">▶ Animar la secuencia</button></div>
+    <div class="fig" id="fSeq"><svg></svg><div class="tip wrap"></div></div>
+    <p class="note diag-paso" id="seqPaso" hidden></p>
+    <p class="note" id="seqNote"></p>
+  </div>
+  <div class="curves" id="curvesBox" style="margin-top:28px">
+    <div><h2 id="t1title">Recuperación T1: cuánto se recuperó cada tejido al llegar el TR</h2><div class="fig" id="fT1"><svg></svg><div class="tip"></div></div></div>
+    <div><h2 id="t2title">Decaimiento T2: cuánto queda de cada tejido al momento del TE</h2><div class="fig" id="fT2"><svg></svg><div class="tip"></div></div></div>
+  </div>
+  <div id="trenBox" class="avz" style="margin-top:28px">
+    <h2 id="trenTitle"></h2>
+    <div class="fig" id="fTren"><svg></svg><div class="tip"></div></div>
+    <p class="note" id="trenNote"></p>
+  </div>
+  <p class="note warn">Simplificaciones de esta pestaña: el TSE y el GRE se calculan con EPG (grafos de pulsos extendidos) suponiendo un perfil de corte ideal; en el equipo real el ángulo de refoco efectivo es menor en los bordes del corte, así que los ecos estimulados pesan más que acá. No se simulan difusión, flujo ni la recuperación T1 durante el tren. El mapa de inhomogeneidad del bSSFP es inventado. Los presets son ilustrativos, no los protocolos del servicio.</p>
+  <p class="note" id="campoNota"></p>
+</section>
+
+<!-- ===== 2 PARAMETROS (js/vista-parametros.js) ===== -->
+<section class="view band" id="v-parametros">
+  <p class="note prin"><b>Para empezar:</b> la imagen tiene señal y ruido. La <b>SNR</b> dice cuánta señal útil hay frente al ruido. Un vóxel más grande (más FOV, menos matriz o más espesor) junta más señal, pero se ve menos detalle. Más <b>NEX</b> (promedios) baja el ruido, pero alarga el estudio. Probá achicar el espesor o subir la matriz y mirá cómo aparece el granulado; después subí los NEX y mirá cuánto tiempo cuesta arreglarlo.</p>
+  <div class="stage">
+    <div class="img"><canvas id="imgP" width="256" height="256"></canvas><span class="tag" id="tagP"></span><span class="ax">Fase ↕ · Frecuencia ↔</span></div>
+    <div>
+      <div class="ctl">
+        <div class="sub" style="margin-top:0">Geometría y adquisición (usa el contraste de la pestaña 1)</div>
+        <div class="row"><label for="pFOV">FOV</label><input id="pFOV" type="range" min="160" max="300" step="5"><output id="oFOV"></output></div>
+        <div class="row"><label for="pNx">Matriz frec.</label><input id="pNx" type="range" min="96" max="512" step="16"><output id="oNx"></output></div>
+        <div class="row"><label for="pNy">Matriz fase</label><input id="pNy" type="range" min="64" max="512" step="16"><output id="oNy"></output></div>
+        <div class="row"><label for="pTh">Espesor</label><input id="pTh" type="range" min="2" max="10" step="0.5"><output id="oTh"></output></div>
+        <div class="row"><label for="pNEX">NEX (promedios)</label><input id="pNEX" type="range" min="1" max="6" step="1"><output id="oNEX"></output></div>
+        <div class="row avz"><label for="pBW">Ancho de banda</label><input id="pBW" type="range" min="60" max="600" step="10"><output id="oBW"></output></div>
+        <div class="row avz" id="rETL"><label for="pETL">Factor turbo (ETL)</label><input id="pETL" type="range" min="1" max="32" step="1"><output id="oETL"></output></div>
+        <div class="seg" style="margin:10px 0 0"><button class="btn" id="pRef">Volver al protocolo de referencia</button></div>
+      </div>
+      <div class="facts">
+        <div id="fSNR"><b>–</b><span>SNR frente a la referencia a 1,5 T</span></div>
+        <div><b id="fTime">–</b><span>Tiempo de adquisición</span></div>
+        <div><b id="fVox">–</b><span>Tamaño de vóxel</span></div>
+      </div>
+      <p class="note" id="pNote"></p>
+    </div>
+  </div>
+  <p class="note">Reglas para recordar: la SNR es proporcional al volumen del vóxel y a la raíz de (matriz de fase × NEX ÷ ancho de banda). Duplicar el NEX duplica el tiempo y solo multiplica la SNR por 1,41. Bajar el espesor de 5 a 2,5 mm cuesta la mitad de la señal. La SNR de base crece más o menos en proporción al campo (a 0,55 T es ≈ 37 % de la de 1,5 T), así que a bajo campo el vóxel y los promedios pesan más en la decisión.</p>
+</section>
+
+<!-- ===== 3 ESPACIO K (js/vista-espacio-k.js) ===== -->
+<section class="view band" id="v-espacio-k">
+  <p class="note prin"><b>Para empezar:</b> el equipo no saca la imagen como una foto: va llenando una tabla de datos, el <b>espacio k</b>, línea por línea, y al final la convierte en imagen. El <b>centro</b> del espacio k trae la señal y el contraste (qué tejido es claro u oscuro); la <b>periferia</b> trae los bordes y los detalles finos. Probá "Solo el centro" y "Solo la periferia" para verlo.</p>
+  <div class="pair">
+    <div class="img"><canvas id="imgK" width="256" height="256"></canvas><span class="tag">Espacio k (lo que se adquiere)</span></div>
+    <div class="img"><canvas id="imgKR" width="256" height="256"></canvas><span class="tag">Imagen reconstruida</span></div>
+  </div>
+  <div class="ctl" style="margin-top:18px">
+    <div class="seg" id="kModes"></div>
+    <div class="row" id="rKr"><label for="kR">Radio</label><input id="kR" type="range" min="2" max="60" step="1" value="12"><output id="oKr"></output></div>
+    <div id="kFill" style="display:none">
+      <div class="seg" id="kOrders"></div>
+      <div class="row"><label for="kL">Líneas adquiridas</label><input id="kL" type="range" min="0" max="256" step="1" value="96"><output id="oKL"></output></div>
+      <div class="seg"><button class="btn pri" id="kPlay">▶ Reproducir llenado</button></div>
+    </div>
+  </div>
+  <p class="note" id="kNote"></p>
+</section>
+
+<!-- ===== 4 ARTEFACTOS (js/vista-artefactos.js) ===== -->
+<section class="view band" id="v-artefactos">
+  <p class="note prin"><b>Para empezar:</b> un artefacto es algo que aparece en la imagen y no existe en el paciente. Elegí uno, mové el control y mirá cuándo aparece. Debajo de la imagen está explicado qué lo produce y cómo se corrige en el equipo.</p>
+  <div class="stage">
+    <div class="img"><canvas id="imgA" width="256" height="256"></canvas><span class="tag" id="tagA"></span><span class="ax">Fase ↕ · Frecuencia ↔</span></div>
+    <div>
+      <div class="ctl">
+        <div class="seg" id="arts"></div>
+        <div id="aCtl"></div>
+      </div>
+      <div class="facts" id="aFacts"></div>
+      <p class="note" id="aWhat"></p>
+      <p class="note" id="aFix"></p>
+    </div>
+  </div>
+  <p class="note warn">Simplificaciones de esta pestaña: el aliasing, el Gibbs, la espiga y el zipper son física de Fourier (no dependen de valores medidos). El movimiento usa fantasmas en fase con amplitud elegida por vos. Son <b>ilustrativos, sin fuente</b>: el porcentaje de señal perdida por susceptibilidad (sale de factores de pérdida inventados para GRE y TSE), la supresión de la grasa con saturación (fija al 95 %) y el tamaño de las zonas afectadas. Sirven para ver hacia dónde cambia el artefacto con cada parámetro, no para predecir cuánto en un equipo real.</p>
+</section>
+
+<!-- ===== 5 TECNICAS (js/vista-tecnicas.js) ===== -->
+<section class="view band" id="v-tecnicas">
+  <p class="note prin"><b>Para empezar:</b> acá hay técnicas que se usan todos los días. <b>Difusión:</b> muestra qué tan libremente se mueve el agua (sirve, por ejemplo, para ver un ACV agudo). <b>Saturación grasa</b> y <b>Dixon:</b> dos formas de apagar la grasa. <b>Angio TOF:</b> hace brillar la sangre que entra al corte sin usar contraste. Elegí una, mové los controles y leé la explicación.</p>
+  <div class="stage">
+    <div class="img"><canvas id="imgT" width="256" height="256"></canvas><span class="tag" id="tagT"></span>
+      <div class="quad" id="tQuad" hidden><span>En fase</span><span>Fase opuesta</span><span>Solo agua</span><span>Solo grasa</span></div>
+    </div>
+    <div>
+      <div class="ctl">
+        <div class="seg" id="tecs"></div>
+        <p class="equipo" id="tecEquipo"></p>
+        <div id="tCtl"></div>
+      </div>
+      <div class="facts" id="tFacts"></div>
+      <p class="note" id="tWhat"></p>
+      <p class="note" id="tFix"></p>
+    </div>
+  </div>
+  <!-- Comparar con un caso real (js/casos-reales.js) -->
+  <div id="tReal" style="margin-top:28px">
+    <h2>Comparar con un caso real</h2>
+    <div class="fuente-fila" style="margin-bottom:6px">
+      <button class="btn" id="tRealBtn">Elegir la carpeta de imágenes…</button>
+      <span class="mute" id="tRealEstado"></span>
+    </div>
+    <input type="file" id="tRealArch" webkitdirectory multiple hidden>
+    <div class="stage" id="tRealCuerpo" hidden style="margin-top:14px">
+      <div class="img"><canvas id="imgTR" width="256" height="256"></canvas><span class="tag" id="tagTR"></span></div>
+      <div>
+        <div class="ctl">
+          <div class="sub" style="margin-top:0">Caso</div>
+          <div class="seg" id="tRealCasos"></div>
+          <div class="sub">Imagen</div>
+          <div class="seg" id="tRealVistas"></div>
+          <div class="row" id="tRealFila"><label for="tRealCorte" id="tRealLbl">Corte</label><input id="tRealCorte" type="range" min="0" max="0" step="1" value="0"><output id="oTRC"></output></div>
+          <div class="seg" style="margin:8px 0 0"><button class="btn" id="tRealPlay">▶ Reproducir</button></div>
+        </div>
+        <p class="note" id="tRealNota"></p>
+      </div>
+    </div>
+    <p class="note warn">Solo imágenes anonimizadas. Al elegir la carpeta, el navegador puede preguntar si querés "subir" los archivos: es su mensaje de siempre, pero las imágenes <b>no salen de la PC</b>. El simulador las lee solo mientras la página está abierta; no las copia ni las guarda, y al recargar hay que volver a elegir la carpeta.</p>
+  </div>
+
+  <div style="margin-top:28px">
+    <h2 id="tChartTitle"></h2>
+    <div class="fig" id="fTec"><svg></svg><div class="tip"></div></div>
+  </div>
+  <p class="note warn">Modelos simplificados con fines didácticos. El ADC de sustancia blanca y gris y el T1 de la sangre son medidos (ver "Valores de los tejidos y sus fuentes", al pie). Sin fuente todavía: el ADC del LCR, de la grasa y del hueso, el T2 y el T2* de la sangre a 1,5 T y los gradientes de cada campo (≈ 26, 33 y 45 mT/m a 0,55, 1 y 1,5 T), que además varían mucho según el modelo. También son <b>ilustrativos, sin fuente</b>: en difusión, los 28 ms que se suman al TE mínimo y el corrimiento de la grasa en el EPI (8 píxeles); en saturación grasa, el ancho del pulso (70 Hz a 0,55 T, proporcional al campo), el ensanchamiento del pico (±12 Hz) y la supresión fija al 95 %; en la TOF, las venas a un tercio de la velocidad arterial y la recuperación en 10 mm; y la SNR de base proporcional al campo (pestaña 2 y ruido de la DWI). Los vasos y el mapa de inhomogeneidad son sintéticos.</p>
+</section>
+
+<!-- ===== 6 EVALUACION (js/evaluacion.js) ===== -->
+<section class="view band" id="v-evaluacion">
+  <div id="evInicio">
+    <h2>Evaluación</h2>
+    <p class="note" id="evIntro"></p>
+    <div class="ctl ev-caja">
+      <div class="sub" style="margin-top:0">Casos reales (opcional)</div>
+      <div class="fuente-fila"><button class="btn" id="evCarpeta">Elegir la carpeta de imágenes…</button><span class="mute" id="evCarpetaEstado"></span></div>
+      <div class="seg" style="margin-top:16px"><button class="btn pri" id="evEmpezar">Empezar la evaluación</button></div>
+    </div>
+  </div>
+  <div id="evPregunta" hidden>
+    <div class="ev-cabeza"><span class="sub" id="evProgreso"></span><button class="btn" id="evAbandonar">Abandonar</button></div>
+    <div class="ctl ev-caja" id="evCuerpo"></div>
+  </div>
+  <div id="evFin" hidden></div>
+</section>
+
+<!-- Barra del desafío en curso: se ve en todas las pestañas mientras dura -->
+<div id="evBanda" class="ev-banda" role="region" aria-label="Desafío en curso" hidden>
+  <div><span class="sub" id="evBandaTit"></span><div id="evBandaTxt"></div></div>
+  <button class="btn pri" id="evEntregar">Entregar</button>
+</div>
+
+<footer class="band mute" style="font-size:13px;border-top:1px solid var(--line)">
+  <details id="fuentes">
+    <summary>Valores de los tejidos y sus fuentes</summary>
+    <div id="fuentesTabla"></div>
+  </details>
+  <p>Ejemplo de equipo de bajo campo: Siemens MAGNETOM Free.Star (0,55 T). El fantoma es sintético y simplificado: no reemplaza los protocolos del equipo.</p>
+  <p class="credito">© 2026 Lic. Roman J Periolo M.P. 10-00558-3 + Claude</p>
+</footer>
+
+<!-- Scripts comunes (no módulos ES) para que funcione con doble clic, sin servidor.
+     El orden importa: cada archivo usa lo que definieron los anteriores. -->
+<script src="js/comun.js"></script>
+<script src="js/tejidos.js"></script>
+<script src="js/fantoma.js"></script>
+<script src="js/vasos.js"></script>
+<script src="js/fft.js"></script>
+<script src="js/epg.js"></script>
+<script src="js/fisica.js"></script>
+<script src="js/dibujo.js"></script>
+<script src="js/diagrama.js"></script>
+<script src="js/jpeg-sin-perdida.js"></script>
+<script src="js/imagen.js"></script>
+<script src="js/vista-fundamentos.js"></script>
+<script src="js/vista-contraste.js"></script>
+<script src="js/vista-parametros.js"></script>
+<script src="js/vista-espacio-k.js"></script>
+<script src="js/vista-artefactos.js"></script>
+<script src="js/vista-tecnicas.js"></script>
+<script src="js/casos-reales.js"></script>
+<script src="js/fuentes.js"></script>
+<script src="js/evaluacion.js"></script>
+<script src="js/comparar.js"></script>
+<script src="js/indicadores.js"></script>
+<script src="js/paciente.js"></script>
+<script src="js/diagrama-animado.js"></script>
+<script src="js/ayudas.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

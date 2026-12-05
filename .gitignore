@@ -1,0 +1,8 @@
+# Nunca publicar datos ni imágenes de pacientes
+RM-anonimizadas/
+respaldo/
+MANUAL RESO/
+manual/
+herramientas/
+*.dcm
+*.dicom
