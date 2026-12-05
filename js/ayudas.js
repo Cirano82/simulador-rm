@@ -1,4 +1,5 @@
 /* ayudas.js — ayuda de una línea al dejar el mouse quieto (1,5 s) sobre cada parámetro y, en Principiante, sobre cada botón.
+   En pantallas táctiles: tocar el nombre de un parámetro, o mantener apretado un botón (medio segundo).
    Solo texto conceptual, sin valores numéricos. Va después de las vistas (las filas
    de Artefactos y Técnicas se arman al vuelo; por eso se busca la ayuda al pasar el mouse). */
 "use strict";
@@ -216,15 +217,30 @@
   new MutationObserver(marcar).observe(document.body, { childList: true, subtree: true });
   marcar();
   document.addEventListener("pointerover", (e) => {
-    if (!e.target.closest) return;
+    if (!e.target.closest || e.pointerType === "touch") return; // el toque se maneja abajo
     const [ancla, t, u, q] = textoDe(e.target);
     if (ancla === actual) return;
     ocultar();
     if (!ancla) return;
     actual = ancla; reloj = setTimeout(() => mostrar(ancla, t, u, q), ESPERA);
   });
-  document.addEventListener("pointerout", (e) => { if (actual && !actual.contains(e.relatedTarget)) ocultar(); });
-  document.addEventListener("pointerdown", ocultar);
+  document.addEventListener("pointerout", (e) => { if (e.pointerType !== "touch" && actual && !actual.contains(e.relatedTarget)) ocultar(); });
+  // Táctil: tocar una etiqueta muestra su ayuda; mantener apretado un botón muestra la del botón
+  // (y ese toque largo no aprieta el botón). La ayuda se va sola a los 6 s o con el próximo toque.
+  let largo = null, comerClick = false, auto = null;
+  const mostrarTactil = (ancla, t, u, q) => { ocultar(); mostrar(ancla, t, u, q); clearTimeout(auto); auto = setTimeout(ocultar, 6000); };
+  document.addEventListener("pointerdown", (e) => {
+    ocultar(); clearTimeout(largo); comerClick = false;
+    if (e.pointerType !== "touch" || !e.target.closest) return;
+    const [ancla, t, u, q] = textoDe(e.target);
+    if (!ancla) return;
+    if (ancla.matches("label")) { mostrarTactil(ancla, t, u, q); return; }
+    largo = setTimeout(() => { comerClick = true; mostrarTactil(ancla, t, u, q); }, 500);
+  });
+  document.addEventListener("pointerup", () => clearTimeout(largo));
+  document.addEventListener("pointercancel", () => clearTimeout(largo));
+  document.addEventListener("click", (e) => { if (comerClick) { comerClick = false; e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener("contextmenu", (e) => { if (e.target.closest && e.target.closest("button")) e.preventDefault(); });
   document.addEventListener("focusin", (e) => { if (!e.target.matches(":focus-visible")) return; const [ancla, t, u, q] = textoDe(e.target.matches("input") ? e.target.closest(".row")?.querySelector("label") || e.target : e.target); if (ancla) { ocultar(); porFoco = true; mostrar(ancla, t, u, q); } });
   document.addEventListener("focusout", () => { if (porFoco) ocultar(); });
   window.addEventListener("scroll", ocultar, { passive: true });

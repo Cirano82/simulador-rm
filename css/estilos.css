@@ -259,3 +259,24 @@ label.con-ayuda{cursor:help;text-decoration:underline dotted rgba(151,161,173,.6
 .paciente .cita{color:var(--acc);font-style:normal;font-size:11px;cursor:help}
 .paciente .tablaF td:first-child{text-align:left}
 .refs-pac{font-size:12px;color:var(--mute);padding-left:22px;margin-top:16px}
+/* ---------- celular y tablet (pedido por Roman el 05/12/2026): una sola versión que se adapta ---------- */
+/* textos según el dispositivo: "con el mouse" en PC, "con el dedo" / "tocá" en pantallas táctiles */
+.t-toque{display:none}
+@media (hover:none) and (pointer:coarse){
+  .t-mouse{display:none}.t-toque{display:inline}
+  /* botones y deslizadores más grandes para el dedo */
+  .seg button,.btn,nav a,.ev-opc button{min-height:48px}
+  .seg{gap:8px}
+  .row{min-height:52px}
+  input[type=range]{-webkit-appearance:none;appearance:none;height:44px;background:transparent}
+  input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:var(--line)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px rgba(76,194,255,.25)}
+  input[type=range]::-moz-range-track{height:6px;border-radius:99px;background:var(--line)}
+  input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:var(--acc)}
+  .ayuda{font-size:15px}
+  button{-webkit-touch-callout:none;user-select:none}
+}
+/* comparación lado a lado: en pantallas angostas, una arriba de la otra */
+@media (max-width:600px){
+  .comparar.doble{grid-template-columns:minmax(0,1fr)}
+}

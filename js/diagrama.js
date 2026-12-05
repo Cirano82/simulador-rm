@@ -192,13 +192,13 @@
 
     // Nota debajo
     const nota = $("#seqNote");
-    nota.innerHTML = (D.avisos.length ? `<b>Atención:</b> ${D.avisos.join(" ")} ` : "") + "Los pulsos y los ecos están en su momento real; las duraciones y alturas de los gradientes son esquemáticas y no se dibujan los crushers ni los spoilers. Los tramos con // están acortados. Pasá el mouse por cada bloque para ver qué hace.";
+    nota.innerHTML = (D.avisos.length ? `<b>Atención:</b> ${D.avisos.join(" ")} ` : "") + "Los pulsos y los ecos están en su momento real; las duraciones y alturas de los gradientes son esquemáticas y no se dibujan los crushers ni los spoilers. Los tramos con // están acortados. <span class='t-mouse'>Pasá el mouse por</span><span class='t-toque'>Tocá</span> cada bloque para ver qué hace.";
     nota.classList.toggle("warn", D.avisos.length > 0);
 
-    // Explicaciones al pasar el mouse (se engancha una sola vez)
+    // Explicaciones al pasar el mouse o al tocar (se engancha una sola vez)
     if (!el._h) {
       el._h = 1; const tip = el.querySelector(".tip");
-      el.addEventListener("pointermove", (ev) => {
+      const mostrarTip = (ev) => {
         const t = ev.target.closest("[data-tip]");
         if (!t) { tip.style.display = "none"; return; }
         tip.innerHTML = `<b>${esc(t.dataset.tit)}</b><br>${esc(t.dataset.tip)}`;
@@ -206,8 +206,10 @@
         const r = el.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
         tip.style.left = Math.max(0, Math.min(x + 12, r.width - tip.offsetWidth)) + "px";
         tip.style.top = (y + 16 + tip.offsetHeight > r.height ? Math.max(0, y - tip.offsetHeight - 10) : y + 16) + "px";
-      });
-      el.addEventListener("pointerleave", () => { tip.style.display = "none"; });
+      };
+      el.addEventListener("pointermove", mostrarTip);
+      el.addEventListener("pointerdown", mostrarTip); // en pantallas táctiles: al tocar
+      el.addEventListener("pointerleave", (ev) => { if (ev.pointerType !== "touch") tip.style.display = "none"; });
     }
   }
   RM.diagrama = { dibujar, construir };
