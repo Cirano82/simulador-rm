@@ -1,9 +1,9 @@
-/* tejidos.js — parámetros de los tejidos según el campo (0,55, 1 o 1,5 T), con su fuente.
+/* tejidos.js — parámetros de los tejidos según el campo (0,55 o 1,5 T; el de 1 T se sacó el 05/12/2026), con su fuente.
    Criterio (pedido por Roman): mediciones humanas in vivo publicadas. Detalle y referencias en FUENTES.md.
    Cada valor es [valor, fuente]; fuente null = SIN FUENTE (valor anterior que queda solo hasta conseguirla,
    y se marca en la interfaz). Los pares por campo son [a 0,55 T, a 1,5 T].
-   - A 1 T: interpolado entre 0,55 y 1,5 T con una ley de potencia (como la que midió Rooney 2007 para el T1).
-     Control: da SB 579 y sangre 1360 ms; Rooney midió a 1,0 T 583 y 1350 ms.
+   - porCampo() todavía sabe interpolar a un campo intermedio (ley de potencia, como Rooney 2007), pero
+     hoy la interfaz solo ofrece 0,55 y 1,5 T, así que nunca se usa.
    - T2*: medido donde hay fuente; si no, 0,6 × T2 (aproximación SIN FUENTE).
    El orden importa: el fantoma (fantoma.js) usa el índice de cada tejido.
    c = color de la barra/curva (variable del CSS); null = no se muestra en las barras.
@@ -12,7 +12,7 @@
 (() => {
   // Referencias (número = el de FUENTES.md)
   const REF = {
-    CW19: { n: 1, txt: "Campbell-Washburn y col., Radiology 2019 (in vivo, 0,55 T)", doi: "10.1148/radiol.2019190452" },
+    CW19: { n: 1, txt: "Campbell-Washburn y col., Radiology 2019 (in vivo, 0,55 T; T2 a 1,5 T: punto medio del rango de la tabla 1)", doi: "10.1148/radiol.2019190452" },
     RO07: { n: 2, txt: "Rooney y col., Magn Reson Med 2007 (in vivo, 0,2 a 7 T)", doi: "10.1002/mrm.21122" },
     WR08: { n: 3, txt: "Wright y col., MAGMA 2008 (in vivo, 1,5 T)", doi: "10.1007/s10334-008-0104-8" },
     WH97: { n: 6, txt: "Whittall y col., Magn Reson Med 1997 (contenido de agua in vivo, 1,5 T)", doi: "10.1002/mrm.1910370107" },
@@ -21,14 +21,15 @@
   RM.REF = REF;
 
   const SF = null; // sin fuente
+  // T2 a 1,5 T de SB, SG, GR y SANGRE: punto medio del rango bibliográfico de la tabla 1 de CW19 (54–96, 93–109, 53–84, 254–290 ms); 07/12/2026, auditoría #8.
   // T1 y T2 en ms; T2s = T2* (null en el valor = se usa 0,6 × T2); PD = contenido de agua relativo; ADC en ×10⁻³ mm²/s
   const DATOS = {
-    SB:  { T1: [[493, "CW19"], [646, "WR08"]], T2: [[89, "CW19"], [85, SF]], T2s: [[72, "CW19"], [null, SF]], PD: [.71, "WH97"], ADC: [.70, "HE02"] },
-    SG:  { T1: [[717, "CW19"], [1197, "WR08"]], T2: [[112, "CW19"], [105, SF]], T2s: [[86, "CW19"], [null, SF]], PD: [.83, "WH97"], ADC: [.89, "HE02"] },
+    SB:  { T1: [[493, "CW19"], [646, "WR08"]], T2: [[89, "CW19"], [75, "CW19"]], T2s: [[72, "CW19"], [null, SF]], PD: [.71, "WH97"], ADC: [.70, "HE02"] },
+    SG:  { T1: [[717, "CW19"], [1197, "WR08"]], T2: [[112, "CW19"], [101, "CW19"]], T2s: [[86, "CW19"], [null, SF]], PD: [.83, "WH97"], ADC: [.89, "HE02"] },
     LCR: { T1: [[4300, "RO07"], [4300, "RO07"]], T2: [[1800, SF], [1800, SF]], T2s: [[null, SF], [null, SF]], PD: [1.0, "agua"], ADC: [3.0, SF] },
-    GR:  { T1: [[187, "CW19"], [260, SF]], T2: [[93, "CW19"], [90, SF]], T2s: [[null, SF], [null, SF]], PD: [.90, SF], ADC: [.02, SF] },
+    GR:  { T1: [[187, "CW19"], [260, SF]], T2: [[93, "CW19"], [69, "CW19"]], T2s: [[null, SF], [null, SF]], PD: [.90, SF], ADC: [.02, SF] },
     HU:  { T1: [[300, SF], [400, SF]], T2: [[5, SF], [5, SF]], T2s: [[null, SF], [null, SF]], PD: [.03, SF], ADC: [.30, SF] },
-    SANGRE: { T1: [[1122, "CW19"], [1550, "RO07"]], T2: [[263, "CW19"], [200, SF]], T2s: [[null, SF], [null, SF]], PD: [.95, SF] },
+    SANGRE: { T1: [[1122, "CW19"], [1550, "RO07"]], T2: [[263, "CW19"], [272, "CW19"]], T2s: [[null, SF], [null, SF]], PD: [.95, SF] },
   };
   RM.DATOS = DATOS;
 
@@ -50,7 +51,7 @@
   // Diferencia de frecuencia agua-grasa (Hz) a un campo dado: 3,4 ppm × 42,58 MHz/T × B0
   RM.hzGrasa = (b0 = RM.B0) => 3.4 * 42.58 * b0;
 
-  // Valor de un par [0,55 T, 1,5 T] al campo b0 → { v, f } (f = fuente; "interp" a 1 T)
+  // Valor de un par [0,55 T, 1,5 T] al campo b0 → { v, f } (f = fuente; "interp" solo para un campo intermedio, hoy sin uso)
   function porCampo([[a, fa], [b, fb]], b0) {
     if (b0 === 0.55) return { v: a, f: fa };
     if (b0 === 1.5) return { v: b, f: fb };

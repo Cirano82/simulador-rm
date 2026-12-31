@@ -16,6 +16,8 @@
   const DEF = { ang: 90, ref: 180, TE: 100 };
   const F = { esc: 1, tej: "SB", marco: "rot", inh: 0, ...DEF }; // inh = inhomogeneidad extra del campo (Hz, semiancho de la lorentziana)
   const TEJ = ["SB", "SG", "LCR", "GR"];
+  // Esta pestaña usa siempre el cerebro: con la rodilla cargada, RM.TIS no tiene SB, SG ni LCR (paso 34)
+  const tejido = (k) => (RM.tejCerebro && RM.tejCerebro(k)) || RM.TIS.find((t) => t.k === k);
   const ESCENAS = [
     { n: 1, nom: "1 · Equilibrio" },
     { n: 2, nom: "2 · Pulso de excitación" },
@@ -87,7 +89,7 @@
 
   /* ---------- escena: pulsos, ventana de tiempo y línea de tiempo de la animación ---------- */
   function armar() {
-    tis = RM.TIS.find((t) => t.k === F.tej);
+    tis = tejido(F.tej);
     // T2′ = parte reversible del T2*: la del tejido más la inhomogeneidad extra (semiancho Δf → 2π·Δf)
     const R2p = Math.max(0, 1 / tis.T2s - 1 / tis.T2) + 2 * Math.PI * F.inh / 1000;
     T2p = 1 / R2p; T2ef = 1 / (1 / tis.T2 + R2p);        // T2* efectivo
@@ -260,7 +262,7 @@
   /* ---------- controles ---------- */
   function sync() {
     $("#fEsc").innerHTML = ESCENAS.map((e) => `<button data-e="${e.n}" aria-pressed="${e.n === F.esc}"${e.avz ? ' class="avz"' : ""}>${esc(e.nom)}</button>`).join("");
-    $("#fTej").innerHTML = TEJ.map((k) => `<button data-t="${k}" aria-pressed="${k === F.tej}">${esc(RM.TIS.find((t) => t.k === k).name)}</button>`).join("");
+    $("#fTej").innerHTML = TEJ.map((k) => `<button data-t="${k}" aria-pressed="${k === F.tej}">${esc(tejido(k).name)}</button>`).join("");
     $("#fMarco").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.m === F.marco));
     $("#fAng").value = F.ang; $("#oFAng").textContent = F.ang + "°";
     $("#fRef").value = F.ref; $("#oFRef").textContent = F.ref + "°";
@@ -314,6 +316,7 @@
 
   // Al pasar a Principiante: ángulos y TE vuelven a los de siempre y se sale del eco estimulado
   const modo = (m) => { if (m === "principiante") { Object.assign(F, DEF); if (F.esc === 6) F.esc = 1; } armar(); sync(); };
+  // Los tejidos salen siempre del cerebro (RM.tejCerebro, rodilla.js), aunque haya otra anatomía a la vista
   const campo = () => { armar(); sync(); };
   const mostrar = () => { armar(); sync(); p = Math.min(p, total); grafico(); textos(); dibujar(); botonPlay(); };
 

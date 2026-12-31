@@ -28,6 +28,10 @@
     pNEX: "Veces que se repite la adquisición: sube la SNR (con la raíz) y alarga el tiempo.",
     pBW: "Ancho de banda de recepción: más ancho, lectura más rápida y menos desplazamiento químico, pero entra más ruido (menos SNR).",
     pETL: "Ecos por excitación: acorta el tiempo de adquisición y aumenta el borroneado.",
+    pOS: "Mide líneas de fase de más a los dos lados del FOV para que no se doble la imagen: alarga el tiempo en la misma proporción y sube un poco la SNR.",
+    pR: "Imagen en paralelo (iPAT/GRAPPA): saltea líneas de fase y las recalcula con la bobina. Menos tiempo, menos SNR.",
+    pCortes: "Cuántos cortes tiene el estudio. En spin eco y TSE los cortes se miden uno tras otro dentro de cada TR: si no entran, hay que subir el TR, sacar cortes o agregar concatenaciones.",
+    pConc: "Reparte los cortes en varias tandas, cada una con su TR: el tiempo se multiplica por el número de concatenaciones.",
     fCorte: "Elegí qué imagen de la serie cargada se usa como base.",
     // 3 · Espacio k
     kR: "Qué parte del espacio k se conserva: el centro da el contraste, la periferia los bordes.",
@@ -53,6 +57,22 @@
     t_fa: "Ángulo de la TOF: más grande, más contraste… y más saturación de la sangre que se queda.",
     t_esp: "Espesor del corte: más grueso, la sangre recibe más pulsos y se satura.",
     t_ang: "Gira la reconstrucción MIP del polígono de Willis.",
+    t_tone: "Ángulo menor donde entra la sangre y mayor donde sale: la señal queda más pareja en el bloque.",
+    t_bloques: "Parte el volumen en bloques finos: la sangre llega fresca a cada uno.",
+    t_cTE: "TE efectivo de la colangio: muy largo, solo queda el líquido quieto.",
+    t_cTR: "Tiempo entre excitaciones: largo, el líquido se recupera del todo.",
+    t_cAng: "Gira la vista alrededor del colédoco para despegar lo que se superpone.",
+    t_cCor: "Recorre el volumen 3D de atrás hacia adelante, de a un corte fino.",
+    t_cEsp: "Espesor del corte grueso: más grueso, más árbol junto y más superposición.",
+    t_cPer: "Cuánto dura cada respiración. Con disparo, cada bloque espera una respiración: más lenta, más tiempo.",
+    t_cAmp: "Cuánto sube y baja el diafragma al respirar. Sin control respiratorio, más movimiento, más fantasmas.",
+    t_cVen: "Tolerancia alrededor del fin de la espiración: más ancha, menos respiraciones perdidas pero más movimiento residual.",
+    t_cIrr: "Respiración despareja: algunas respiraciones no llegan a la ventana y no disparan; el estudio se alarga.",
+    // 8 · Planificador
+    plN: "Cuántos cortes tiene el bloque: más cortes cubren más, pero en 2D alargan el TR o el estudio.",
+    plEsp: "Espesor de cada corte: más grueso cubre más con menos cortes, con más volumen parcial.",
+    plSep: "Espacio sin cortar entre un corte y el siguiente, en % del espesor.",
+    plFov: "Tamaño del campo de visión de cada corte: tiene que entrar todo el cerebro.",
   };
   // Ayuda de los botones: solo en modo Principiante. Clave = texto del botón,
   // o "contenedor::texto" cuando el mismo texto significa otra cosa en otro lugar.
@@ -94,7 +114,7 @@
     "▶ Animar la secuencia": "Recorre el diagrama en el tiempo y explica cada pulso y gradiente a medida que pasa.",
     "■ Detener": "Detiene la animación del diagrama.",
     // base de las pestañas 2, 3 y 4
-    "Fantoma": "Usa el cerebro dibujado por el simulador.",
+    "Fantoma": "Usa el cerebro del fantoma digital BrainWeb.",
     "Imagen real": "Usa la imagen anonimizada que cargaste.",
     "Cargar imágenes…": "Elegí imágenes anonimizadas (PNG, JPG o DICOM) para usarlas de base.",
     "Volver al protocolo de referencia": "Deja FOV, matriz, espesor, NEX y ancho de banda como al principio.",
@@ -103,6 +123,13 @@
     "Solo el centro": "Usa solo el centro del k: queda el contraste, se pierden los bordes.",
     "Solo la periferia": "Usa solo los bordes del k: quedan los contornos, se pierde el contraste.",
     "Llenado línea por línea": "Mirá cómo se va llenando el espacio k y cómo aparece la imagen.",
+    "Modificar": "Tocá el espacio k y mirá qué le pasa a la imagen: borrar, anular, espigas, fantasma N/2.",
+    "Borrar la periferia": "Saca los bordes del espacio k: la imagen se borronea pero mantiene el contraste.",
+    "Anular el centro": "Saca el centro del espacio k: se pierde el contraste y quedan solo los bordes.",
+    "Agregar una espiga": "Un punto con un valor erróneo: aparecen rayas en toda la imagen. También podés tocar el espacio k.",
+    "Fantasma N/2": "Líneas pares e impares con distinta fase, como en el EPI: aparece una copia corrida medio FOV.",
+    "Restaurar": "Vuelve al espacio k completo, sin modificaciones.",
+    "Intercambiar fase y frecuencia": "Gira la codificación 90°: los artefactos de fase cambian de dirección. Útil para sacarlos de la zona de interés.",
     // pestaña 4
     "Aliasing": "La parte que queda fuera del FOV aparece doblada del otro lado.",
     "Movimiento": "El paciente se mueve: aparecen fantasmas en la dirección de fase.",
@@ -138,8 +165,15 @@
     "Solo magnitud (2 puntos simple)": "Dixon simple: donde domina la grasa puede confundirla con agua.",
     "Corte: efecto de entrada": "Un corte: la sangre que entra fresca brilla.",
     "MIP 3D": "Proyección de máxima intensidad: el polígono de Willis entero.",
+    "MIP 2D (cortes finos)": "MIP de muchos cortes 2D finos adquiridos uno por vez.",
     "Banda de saturación venosa": "Apaga la sangre que entra desde arriba (venas).",
     "▶ Girar": "Gira la MIP para verla desde distintos ángulos.",
+    "Colangio": "Vía biliar y conducto pancreático sin contraste: el líquido quieto brilla.",
+    "3D: MIP": "Proyección de máxima intensidad del volumen 3D: el árbol biliar entero.",
+    "3D: corte fino": "Un corte fino del volumen 3D: sin superposición, para buscar cálculos chicos.",
+    "HASTE radial (corte grueso)": "Cortes gruesos rápidos, en apnea, en abanico alrededor del colédoco.",
+    "Des.": "Control respiratorio apagado: se adquiere sin mirar la respiración.",
+    "Disparo (2D PACE)": "El navegador mira el diafragma y adquiere un bloque al final de cada espiración.",
     "Elegir la carpeta de imágenes…": "Elegí la carpeta de casos reales anonimizados.",
     // pestaña 6
     "Empezar la evaluación": "Arranca las preguntas. Mientras dura, el campo y el modo quedan fijos.",
@@ -165,6 +199,7 @@
     "Difusión": ["El ACV isquémico agudo, los tumores muy celulares (linfoma, glioma de alto grado) y el pus restringen la difusión: brillan en DWI con ADC bajo.", "Radiopaedia: «Diffusion-weighted imaging» y «MRI sequences (basic)»"],
     "tecs::Saturación grasa": ["Habitual en T1 con contraste y en artrografía (rodilla, mano, muñeca). Es sensible a la inhomogeneidad del campo: con metal conviene STIR o Dixon.", "Del Grande y col., RadioGraphics 2014"],
     "Dixon": ["Fase y fase opuesta: hígado graso, adenoma suprarrenal y fracturas vertebrales benignas o tumorales. Separación agua-grasa útil con metal y campos grandes.", "Radiopaedia «In-phase and out-of-phase»; Del Grande y col., RadioGraphics 2014"],
+    "Colangio": ["Ver sin contraste la vía biliar (intra y extrahepática) y el conducto pancreático; en pacientes de alto riesgo puede dar imágenes equivalentes a la CPRE para el diagnóstico.", "Radiopaedia «Magnetic resonance cholangiopancreatography (MRCP)»; Griffin y col., Insights Imaging 2012"],
     "Angio TOF": ["Angiografía cerebral sin contraste: aneurismas (también para controles, sin radiación), estenosis y malformaciones arteriovenosas (con menos sensibilidad que la angio-TC).", "Rutman y col., Br J Radiol 2023"],
   };
   // Cómo se llama en el equipo del servicio (Siemens MAGNETOM Free.Star, 0,55 T; pedido por Roman el 05/12/2026).
@@ -178,12 +213,16 @@
     "GRE spoiled": "FLASH", "GRE balanceado (bSSFP)": "TrueFISP",
     "Difusión": "EPI2D_Diff", "tecs::Saturación grasa": "Contraste grasa-agua = Saturación de la grasa",
     "Dixon": "TSE_Dixon", "Angio TOF": "Time-Of-Flight (tarjeta Contraste › Angio)",
+    "Colangio": "SPACE 3D con MIP radial; o HASTE con un grupo de cortes radiales (corte grueso)",
+    "3D: MIP": "SPACE + MIP radial", "3D: corte fino": "SPACE (imágenes fuente)", "HASTE radial (corte grueso)": "HASTE, grupo de cortes radiales",
   };
   const ESPERA = 1500; // ms con el mouse quieto encima antes de mostrar la ayuda
   const textoDe = (el) => {
     const lb = el.closest(".row label");
     if (lb) { const row = lb.closest(".row"), inp = row.querySelector("input"); return inp && AYUDA[inp.id] ? [lb, AYUDA[inp.id]] : [null, null]; }
     const b = el.closest("button");
+    if (b && !b.disabled && b.dataset.ayuda) // ayuda propia del botón (guía de secuencias): solo en Principiante
+      return document.body.classList.contains("modo-principiante") ? [b, b.dataset.ayuda, null, null] : [null, null];
     if (b && !b.disabled) {
       const t = b.textContent.trim(), c = b.closest("[id]"), id = c ? c.id + "::" + t : "";
       const a = document.body.classList.contains("modo-principiante") ? BOTON[id] || BOTON[t] : null;
@@ -193,6 +232,7 @@
     return [null, null];
   };
   const mostrar = (ancla, t, u, q) => {
+    if (document.body.classList.contains("modo-examen")) return; // modo examen: ayudas bloqueadas
     tip.textContent = "";
     if (t) { const p = document.createElement("div"); p.textContent = t; tip.appendChild(p); }
     if (q) { const p = document.createElement("div"); p.className = "uso"; p.innerHTML = "<b>En nuestro equipo (Free.Star):</b> "; p.append(q); tip.appendChild(p); }

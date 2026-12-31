@@ -22,6 +22,7 @@
       <button class="opcion" data-modo="principiante"><b>Principiante</b><span>Para estudiantes. Los controles básicos (TR, TE, TI, flip, FOV, matriz, espesor, NEX) y explicaciones paso a paso.</span></button>
       <button class="opcion" data-modo="avanzado"><b>Avanzado</b><span>Para egresados. Todos los controles: tren de ecos (ETL, ESP, refoco), bSSFP, ancho de banda, inhomogeneidad y gráficos detallados.</span></button>
     </div>
+    <p class="aviso-seg inicio-aviso" role="note">Este simulador tiene fines exclusivamente educativos. Sus estimaciones de SAR, PNS y otros parámetros de seguridad no deben utilizarse para autorizar estudios, validar protocolos ni reemplazar los sistemas de supervisión y seguridad del equipo de resonancia magnética.</p>
     <p class="credito">© 2026 Lic. Roman J Periolo M.P. 10-00558-3 + Claude</p>
   </div>
 </div>
@@ -30,9 +31,11 @@
   <div class="tit">
     <h1>Simulador de resonancia magnética</h1>
     <div class="botonera"><div class="seg" id="campoSeg" role="group" aria-label="Campo magnético"><span class="sub">Campo</span><button data-b="0.55">0,55 T</button><button data-b="1.5">1,5 T</button></div>
+    <div class="seg" id="anatSeg" role="group" aria-label="Anatomía"><span class="sub">Anatomía</span><button data-a="cerebro">Cerebro</button><button data-a="rodilla">Rodilla</button><button id="btnDerrame" hidden title="Agrega líquido en los recesos de la rodilla">Con derrame</button><span id="anatNota" hidden>Esta pestaña usa el cerebro</span></div>
+    <div class="seg" id="planoSeg" role="group" aria-label="Plano"><span class="sub">Plano</span><button data-p="axial">Axial</button><button data-p="coronal">Coronal</button><button data-p="sagital">Sagital</button></div>
     <button class="btn" id="btnModo" title="Cambiar de modo">Modo: –</button></div>
   </div>
-  <p class="mute">Mové los parámetros y mirá cómo cambia la imagen. Fantoma sintético de cerebro axial; los valores son aproximados y sirven para entender el porqué, no para copiar protocolos.</p>
+  <p class="mute">Mové los parámetros y mirá cómo cambia la imagen. <span id="descFantoma">Fantoma digital de cerebro axial (BrainWeb, a nivel de los ganglios de la base)</span>; los valores son aproximados y sirven para entender el porqué, no para copiar protocolos.</p>
   <nav>
     <a href="#fundamentos">0 · Fundamentos</a>
     <a href="#contraste">1 · Contraste</a>
@@ -40,7 +43,9 @@
     <a href="#espacio-k">3 · Espacio k</a>
     <a href="#artefactos">4 · Artefactos</a>
     <a href="#tecnicas">5 · Técnicas</a>
-    <a href="#evaluacion">6 · Evaluación</a>
+    <a href="#guia">6 · Guía de secuencias</a>
+    <a href="#planificador">7 · Planificador</a>
+    <a href="#evaluacion">8 · Evaluación</a>
   </nav>
 </header>
 
@@ -122,6 +127,7 @@
         <div class="bars" id="bars"></div>
       </div>
       <div class="facts" id="segFacts"></div>
+      <p class="aviso-seg" role="note"><b>Aviso de seguridad.</b> Este simulador tiene fines exclusivamente educativos. Sus estimaciones de SAR, PNS y otros parámetros de seguridad no deben utilizarse para autorizar estudios, validar protocolos ni reemplazar los sistemas de supervisión y seguridad del equipo de resonancia magnética.</p>
       <p class="note warn" id="segPasa" hidden></p>
       <details class="ctl paciente" id="paciente">
         <summary><b>Datos del paciente y SAR</b> <span class="mute" id="pacResumen">(como en el registro del equipo)</span></summary>
@@ -151,7 +157,7 @@
     <div class="fig" id="fTren"><svg></svg><div class="tip"></div></div>
     <p class="note" id="trenNote"></p>
   </div>
-  <p class="note warn">Simplificaciones de esta pestaña: el TSE y el GRE se calculan con EPG (grafos de pulsos extendidos) suponiendo un perfil de corte ideal; en el equipo real el ángulo de refoco efectivo es menor en los bordes del corte, así que los ecos estimulados pesan más que acá. No se simulan difusión, flujo ni la recuperación T1 durante el tren. El mapa de inhomogeneidad del bSSFP es inventado. Los presets son ilustrativos, no los protocolos del servicio.</p>
+  <p class="note warn">Simplificaciones de esta pestaña: el TSE y el GRE se calculan con EPG (grafos de pulsos extendidos) suponiendo un perfil de corte ideal; en el equipo real el ángulo de refoco efectivo es menor en los bordes del corte, así que los ecos estimulados pesan más que acá. No se simulan difusión, flujo ni la recuperación T1 durante el tren. El mapa de inhomogeneidad del bSSFP es inventado. Las ponderaciones típicas son ilustrativas.</p>
   <p class="note" id="campoNota"></p>
 </section>
 
@@ -170,6 +176,10 @@
         <div class="row"><label for="pNEX">NEX (promedios)</label><input id="pNEX" type="range" min="1" max="6" step="1"><output id="oNEX"></output></div>
         <div class="row avz"><label for="pBW">Ancho de banda</label><input id="pBW" type="range" min="60" max="600" step="10"><output id="oBW"></output></div>
         <div class="row avz" id="rETL"><label for="pETL">Factor turbo (ETL)</label><input id="pETL" type="range" min="1" max="32" step="1"><output id="oETL"></output></div>
+        <div class="row avz"><label for="pOS">Sobremuestreo de fase</label><input id="pOS" type="range" min="0" max="200" step="50"><output id="oOS"></output></div>
+        <div class="row avz"><label for="pR">Aceleración (iPAT)</label><input id="pR" type="range" min="1" max="4" step="1"><output id="oR"></output></div>
+        <div class="row avz"><label for="pConc">Concatenaciones</label><input id="pConc" type="range" min="1" max="6" step="1"><output id="oConc"></output></div>
+        <div class="row avz"><label for="pCortes">Cortes</label><input id="pCortes" type="range" min="1" max="60" step="1"><output id="oCortes"></output></div>
         <div class="seg" style="margin:10px 0 0"><button class="btn" id="pRef">Volver al protocolo de referencia</button></div>
       </div>
       <div class="facts">
@@ -187,8 +197,8 @@
 <section class="view band" id="v-espacio-k">
   <p class="note prin"><b>Para empezar:</b> el equipo no saca la imagen como una foto: va llenando una tabla de datos, el <b>espacio k</b>, línea por línea, y al final la convierte en imagen. El <b>centro</b> del espacio k trae la señal y el contraste (qué tejido es claro u oscuro); la <b>periferia</b> trae los bordes y los detalles finos. Probá "Solo el centro" y "Solo la periferia" para verlo.</p>
   <div class="pair">
-    <div class="img"><canvas id="imgK" width="256" height="256"></canvas><span class="tag">Espacio k (lo que se adquiere)</span></div>
-    <div class="img"><canvas id="imgKR" width="256" height="256"></canvas><span class="tag">Imagen reconstruida</span></div>
+    <div class="img"><canvas id="imgK" width="256" height="256"></canvas><span class="tag">Espacio k (lo que se adquiere)</span><span class="ax" id="kAx">Fase ↕ · Frecuencia ↔</span></div>
+    <div class="img"><canvas id="imgKR" width="256" height="256"></canvas><span class="tag">Imagen reconstruida</span><span class="ax" id="kAxR">Fase ↕ · Frecuencia ↔</span></div>
   </div>
   <div class="ctl" style="margin-top:18px">
     <div class="seg" id="kModes"></div>
@@ -198,6 +208,12 @@
       <div class="row"><label for="kL">Líneas adquiridas</label><input id="kL" type="range" min="0" max="256" step="1" value="96"><output id="oKL"></output></div>
       <div class="seg"><button class="btn pri" id="kPlay">▶ Reproducir llenado</button></div>
     </div>
+    <div id="kEdit" style="display:none">
+      <div class="seg"><button class="btn" id="kePer" aria-pressed="false">Borrar la periferia</button><button class="btn" id="keCen" aria-pressed="false">Anular el centro</button><button class="btn" id="keEsp">Agregar una espiga</button><button class="btn" id="keN2" aria-pressed="false">Fantasma N/2</button><button class="btn" id="keRes">Restaurar</button></div>
+      <div class="row" id="rKc" style="display:none"><label for="kC">Centro anulado</label><input id="kC" type="range" min="1" max="30" step="1" value="4"><output id="oKc"></output></div>
+      <div class="row" id="rKg" style="display:none"><label for="kG">Error de fase</label><input id="kG" type="range" min="5" max="180" step="5" value="40"><output id="oKg"></output></div>
+    </div>
+    <div class="seg" style="margin-top:8px"><button class="btn" id="kSwap" aria-pressed="false">Intercambiar fase y frecuencia</button></div>
   </div>
   <p class="note" id="kNote"></p>
 </section>
@@ -206,7 +222,7 @@
 <section class="view band" id="v-artefactos">
   <p class="note prin"><b>Para empezar:</b> un artefacto es algo que aparece en la imagen y no existe en el paciente. Elegí uno, mové el control y mirá cuándo aparece. Debajo de la imagen está explicado qué lo produce y cómo se corrige en el equipo.</p>
   <div class="stage">
-    <div class="img"><canvas id="imgA" width="256" height="256"></canvas><span class="tag" id="tagA"></span><span class="ax">Fase ↕ · Frecuencia ↔</span></div>
+    <div class="img"><canvas id="imgA" width="256" height="256"></canvas><span class="tag" id="tagA"></span><span class="ax" id="aAx">Fase ↕ · Frecuencia ↔</span></div>
     <div>
       <div class="ctl">
         <div class="seg" id="arts"></div>
@@ -217,7 +233,7 @@
       <p class="note" id="aFix"></p>
     </div>
   </div>
-  <p class="note warn">Simplificaciones de esta pestaña: el aliasing, el Gibbs, la espiga y el zipper son física de Fourier (no dependen de valores medidos). El movimiento usa fantasmas en fase con amplitud elegida por vos. Son <b>ilustrativos, sin fuente</b>: el porcentaje de señal perdida por susceptibilidad (sale de factores de pérdida inventados para GRE y TSE), la supresión de la grasa con saturación (fija al 95 %) y el tamaño de las zonas afectadas. Sirven para ver hacia dónde cambia el artefacto con cada parámetro, no para predecir cuánto en un equipo real.</p>
+  <p class="note warn">Simplificaciones de esta pestaña: el aliasing, el Gibbs, la espiga y el zipper son física de Fourier (no dependen de valores medidos). El movimiento usa fantasmas en fase con amplitud elegida por vos. Son <b>ilustrativos, sin fuente</b>: el porcentaje de señal perdida por susceptibilidad en eco de gradiente (sale de un factor didáctico; la escala de la distorsión sí tiene fuente: Schenck 1996), la supresión de la grasa con saturación (fija al 95 %) y el tamaño de las zonas afectadas. Sirven para ver hacia dónde cambia el artefacto con cada parámetro, no para predecir cuánto en un equipo real.</p>
 </section>
 
 <!-- ===== 5 TECNICAS (js/vista-tecnicas.js) ===== -->
@@ -267,10 +283,62 @@
     <h2 id="tChartTitle"></h2>
     <div class="fig" id="fTec"><svg></svg><div class="tip"></div></div>
   </div>
-  <p class="note warn">Modelos simplificados con fines didácticos. El ADC de sustancia blanca y gris y el T1 de la sangre son medidos (ver "Valores de los tejidos y sus fuentes", al pie). Sin fuente todavía: el ADC del LCR, de la grasa y del hueso, el T2 y el T2* de la sangre a 1,5 T y los gradientes de cada campo (≈ 26, 33 y 45 mT/m a 0,55, 1 y 1,5 T), que además varían mucho según el modelo. También son <b>ilustrativos, sin fuente</b>: en difusión, los 28 ms que se suman al TE mínimo y el corrimiento de la grasa en el EPI (8 píxeles); en saturación grasa, el ancho del pulso (70 Hz a 0,55 T, proporcional al campo), el ensanchamiento del pico (±12 Hz) y la supresión fija al 95 %; en la TOF, las venas a un tercio de la velocidad arterial y la recuperación en 10 mm; y la SNR de base proporcional al campo (pestaña 2 y ruido de la DWI). Los vasos y el mapa de inhomogeneidad son sintéticos.</p>
+  <p class="note warn">Modelos simplificados con fines didácticos. El ADC de sustancia blanca y gris y el T1 de la sangre son medidos (ver "Valores de los tejidos y sus fuentes", al pie). Sin fuente todavía: el ADC del LCR, de la grasa y del hueso, el T2 y el T2* de la sangre a 1,5 T y los gradientes de cada campo (≈ 26 y 45 mT/m a 0,55 y 1,5 T), que además varían mucho según el modelo; los de 0,55 T son de otro equipo y están pendientes de validación para el Free.Star. También son <b>ilustrativos, sin fuente</b>: en difusión, los 28 ms que se suman al TE mínimo y el corrimiento de la grasa en el EPI (8 píxeles); en saturación grasa, el ancho del pulso (70 Hz a 0,55 T, proporcional al campo), el ensanchamiento del pico (±12 Hz) y la supresión fija al 95 %; en la TOF, las venas a un tercio de la velocidad arterial y la recuperación en 10 mm; y la SNR de base proporcional al campo (pestaña 2 y ruido de la DWI). Los vasos y el mapa de inhomogeneidad son sintéticos.</p>
 </section>
 
-<!-- ===== 6 EVALUACION (js/evaluacion.js) ===== -->
+<!-- ===== 6 GUIA DE SECUENCIAS (js/vista-guia.js; textos en GUIA-SECUENCIAS.md) ===== -->
+<section class="view band" id="v-guia">
+  <p class="note prin"><b>Para empezar:</b> cada secuencia sirve para algo y se le escapa algo. Elegí una y leé qué muestra bien, qué no muestra y con qué se completa. Con «Verlo en el simulador» vas a la pestaña donde se prueba, con esa secuencia cargada.</p>
+  <p class="note g-examen">La guía no está disponible durante el examen.</p>
+  <div class="guia">
+    <div class="ctl" id="guiaLista"></div>
+    <div class="ctl g-ficha" id="guiaFicha"></div>
+  </div>
+  <p class="note warn">Resumen para orientarse, no un protocolo: qué secuencias se hacen en cada estudio lo decide el protocolo del servicio. Cada frase lleva su referencia; «física de la secuencia» marca las explicaciones de definición, que no llevan cita.</p>
+</section>
+
+<!-- ===== 8 PLANIFICADOR (js/vista-planificador.js; criterios en PLANIFICADOR.md) ===== -->
+<section class="view band" id="v-planificador">
+  <p class="note prin"><b>Para empezar:</b> elegí la serie, arrastrá el bloque azul sobre el localizador para ubicarlo y girálo con el punto amarillo. Ajustá la cantidad de cortes hasta cubrir todo el cerebro y tocá «Comprobar».</p>
+  <div class="pl-cuerpo">
+    <div class="pl-vistas">
+      <canvas id="pl_sag" class="pl-loc" aria-label="Localizador sagital"></canvas>
+      <canvas id="pl_cor" class="pl-loc" aria-label="Localizador coronal"></canvas>
+      <canvas id="pl_ax" class="pl-loc" aria-label="Localizador axial"></canvas>
+    </div>
+    <div class="ctl pl-panel">
+      <div class="sub" style="margin-top:0">Serie que planificás</div>
+      <div class="seg" id="plSerie">
+        <button data-s="ax" aria-pressed="true" data-ayuda="Planificá un axial: paralelo a la línea subcallosa.">Axial</button>
+        <button data-s="sag" aria-pressed="false" data-ayuda="Planificá un sagital: paralelo a la línea media.">Sagital</button>
+        <button data-s="cor" aria-pressed="false" class="avz">Coronal</button>
+      </div>
+      <div class="row"><label for="plN">Cortes</label><input id="plN" type="range" min="1" max="60" step="1"><output id="oPlN"></output></div>
+      <div class="row"><label for="plEsp">Espesor</label><input id="plEsp" type="range" min="1" max="10" step="0.5"><output id="oPlEsp"></output></div>
+      <div class="row"><label for="plSep">Separación</label><input id="plSep" type="range" min="0" max="100" step="5"><output id="oPlSep"></output></div>
+      <div class="row"><label for="plFov">FOV</label><input id="plFov" type="range" min="150" max="300" step="5"><output id="oPlFov"></output></div>
+      <p class="mute" id="plOri"></p>
+      <div class="seg">
+        <button class="btn pri" id="plComprobar" data-ayuda="Compara tu bloque con la referencia y revisa la cobertura.">Comprobar</button>
+        <button class="btn prin" id="plMostrar" aria-pressed="false" data-ayuda="Dibuja la línea de referencia sobre el localizador.">Mostrame la línea</button>
+        <button class="btn" id="plNuevo" data-ayuda="Otro paciente, con la cabeza inclinada distinto.">Nuevo paciente</button>
+        <button class="btn" id="plReiniciar" data-ayuda="Vuelve el bloque a la posición de partida.">Reiniciar el bloque</button>
+      </div>
+      <div id="plRes" class="pl-res" role="status"></div>
+    </div>
+  </div>
+  <p class="note">Como en el equipo, la cabeza nunca queda perfectamente derecha: en cada paciente viene inclinada distinto y el bloque se alinea con la anatomía, no con los bordes de la pantalla. El <b>axial</b> va paralelo a la <b>línea subcallosa</b> (borde inferior de la rodilla y del esplenio del cuerpo calloso), la recomendada para esclerosis múltiple [1, 2]; el <b>sagital</b>, paralelo a la línea media; el <b>coronal</b>, perpendicular a la línea subcallosa. Planificar siempre igual permite comparar con el control siguiente [2, 3], y un plano girado unos pocos grados ya cambia mediciones clínicas [4].</p>
+  <p class="note warn">En la práctica el axial también se alinea con la línea comisura anterior – comisura posterior (CA-CP), la más usada en RM [1]. En este fantoma las comisuras no se distinguen (son estructuras de unos 3 mm que el modelo no separa), por eso se usa la subcallosa. La tolerancia (hasta 3° bien, hasta 5° aceptable), la inclinación de la cabeza y la perpendicular a la subcallosa en el coronal son criterios del curso, no valores medidos. Se cubre todo el cerebro y el cerebelo; el bloque se arma con cortes 2D y la separación no se corrige porque depende del protocolo.</p>
+  <details class="g-refs"><summary>Referencias</summary><ol>
+    <li>Otake S, Taoka T, Maeda M, Yuh WTC. A guide to identification and selection of axial planes in magnetic resonance imaging of the brain. Neuroradiol J 2018. doi:10.1177/1971400918769911</li>
+    <li>Traboulsee A, Simon JH, Stone L, et al. Revised recommendations of the Consortium of MS Centers Task Force for a standardized MRI protocol and clinical guidelines for the diagnosis and follow-up of multiple sclerosis. AJNR Am J Neuroradiol 2016;37(3):394-401. doi:10.3174/ajnr.A4539</li>
+    <li>Ellingson BM, Bendszus M, Boxerman J, et al. Consensus recommendations for a standardized Brain Tumor Imaging Protocol in clinical trials. Neuro Oncol 2015. doi:10.1093/neuonc/nov095</li>
+    <li>Lee W, Lee A, Li H, et al. Callosal angle in idiopathic normal pressure hydrocephalus: small angular mal-rotations of the coronal plane affect measurement reliability. Neuroradiology 2021. doi:10.1007/s00234-021-02658-2</li>
+    <li>Anatomía: fantoma digital BrainWeb (Collins y col. 1998; citas 36-38 de las fuentes del pie de página).</li>
+  </ol></details>
+</section>
+
+<!-- ===== 9 EVALUACION (js/evaluacion.js) ===== -->
 <section class="view band" id="v-evaluacion">
   <div id="evInicio">
     <h2>Evaluación</h2>
@@ -280,6 +348,10 @@
       <div class="fuente-fila"><button class="btn" id="evCarpeta">Elegir la carpeta de imágenes…</button><span class="mute" id="evCarpetaEstado"></span></div>
       <div class="seg" style="margin-top:16px"><button class="btn pri" id="evEmpezar">Empezar la evaluación</button></div>
     </div>
+    <h2 style="margin-top:32px">Ejercicios guiados</h2>
+    <p class="note">Para practicar antes de la evaluación, con las ayudas encendidas y sin nota. Cada ejercicio trae objetivo, consigna, parámetros iniciales y resultado esperado; al comprobar, el simulador te dice qué falta y por qué. Podés intentar todas las veces que quieras.</p>
+    <div class="ej-lista" id="ejLista"></div>
+    <div class="ctl ev-caja" id="ejFicha" hidden></div>
   </div>
   <div id="evPregunta" hidden>
     <div class="ev-cabeza"><span class="sub" id="evProgreso"></span><button class="btn" id="evAbandonar">Abandonar</button></div>
@@ -289,6 +361,12 @@
 </section>
 
 <!-- Barra del desafío en curso: se ve en todas las pestañas mientras dura -->
+<div id="evExamen" class="ev-examen" role="status" hidden>MODO EXAMEN ACTIVO — AYUDAS BLOQUEADAS</div>
+<!-- Barra del ejercicio guiado en curso (js/ejercicios.js) -->
+<div id="ejBanda" class="ev-banda ej-banda" role="region" aria-label="Ejercicio en curso" hidden>
+  <div><span class="sub" id="ejBandaTit"></span><div id="ejBandaTxt"></div><div id="ejRes" class="ej-res" hidden></div></div>
+  <div class="seg" style="flex:none"><button class="btn pri" id="ejComprobar">Comprobar</button><button class="btn" id="ejSalir">Salir</button></div>
+</div>
 <div id="evBanda" class="ev-banda" role="region" aria-label="Desafío en curso" hidden>
   <div><span class="sub" id="evBandaTit"></span><div id="evBandaTxt"></div></div>
   <button class="btn pri" id="evEntregar">Entregar</button>
@@ -296,22 +374,27 @@
 
 <footer class="band mute" style="font-size:13px;border-top:1px solid var(--line)">
   <details id="fuentes">
-    <summary>Valores de los tejidos y sus fuentes</summary>
+    <summary>Valores de los tejidos y sus fuentes <span class="mute">T1, T2, T2*, agua y ADC con la cita de cada uno</span></summary>
     <div id="fuentesTabla"></div>
   </details>
-  <p>Ejemplo de equipo de bajo campo: Siemens MAGNETOM Free.Star (0,55 T). El fantoma es sintético y simplificado: no reemplaza los protocolos del equipo.</p>
+  <p class="aviso-seg" role="note"><b>Aviso de seguridad.</b> Este simulador tiene fines exclusivamente educativos. Sus estimaciones de SAR, PNS y otros parámetros de seguridad no deben utilizarse para autorizar estudios, validar protocolos ni reemplazar los sistemas de supervisión y seguridad del equipo de resonancia magnética.</p>
+  <p>Ejemplo de equipo de bajo campo: Siemens MAGNETOM Free.Star (0,55 T). La anatomía del cerebro sale del fantoma digital BrainWeb (McConnell Brain Imaging Centre, Montreal; Collins y col. 1998); los valores de los tejidos y la física son simplificados: no reemplaza los protocolos del equipo.</p>
   <p class="credito">© 2026 Lic. Roman J Periolo M.P. 10-00558-3 + Claude</p>
 </footer>
 
 <!-- Scripts comunes (no módulos ES) para que funcione con doble clic, sin servidor.
      El orden importa: cada archivo usa lo que definieron los anteriores. -->
 <script src="js/comun.js"></script>
+<script src="js/fluido.js"></script>
 <script src="js/tejidos.js"></script>
+<script src="js/fantoma-brainweb.js"></script>
 <script src="js/fantoma.js"></script>
 <script src="js/vasos.js"></script>
 <script src="js/fft.js"></script>
 <script src="js/epg.js"></script>
 <script src="js/fisica.js"></script>
+<script src="js/planos.js"></script>
+<script src="js/rodilla.js"></script>
 <script src="js/dibujo.js"></script>
 <script src="js/diagrama.js"></script>
 <script src="js/jpeg-sin-perdida.js"></script>
@@ -321,14 +404,21 @@
 <script src="js/vista-parametros.js"></script>
 <script src="js/vista-espacio-k.js"></script>
 <script src="js/vista-artefactos.js"></script>
+<script src="js/colangio.js"></script>
+<script src="js/respiracion.js"></script>
 <script src="js/vista-tecnicas.js"></script>
+<script src="js/vista-guia.js"></script>
+<script src="js/fantoma-volumen.js"></script>
+<script src="js/vista-planificador.js"></script>
 <script src="js/casos-reales.js"></script>
 <script src="js/fuentes.js"></script>
 <script src="js/evaluacion.js"></script>
+<script src="js/ejercicios.js"></script>
 <script src="js/comparar.js"></script>
 <script src="js/indicadores.js"></script>
 <script src="js/paciente.js"></script>
 <script src="js/diagrama-animado.js"></script>
+<script src="js/aviso-anatomia.js"></script>
 <script src="js/ayudas.js"></script>
 <script src="js/app.js"></script>
 </body>

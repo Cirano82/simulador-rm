@@ -5,7 +5,7 @@
    LAYOUT: pestañas por tema, imagen + controles, curvas y explicación debajo. */
 
 /* ---------- base ---------- */
-:root{color-scheme:dark;--bg:#0c0f13;--panel:#151a20;--line:#262d36;--ink:#e9edf2;--mute:#97a1ad;--acc:#4cc2ff;--warn:#ff6b6b;--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b}
+:root{color-scheme:dark;--bg:#0c0f13;--panel:#151a20;--line:#262d36;--ink:#e9edf2;--mute:#97a1ad;--acc:#4cc2ff;--warn:#ff6b6b;--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#8f7ce0}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(18px,3vw,36px) max(4vw,16px)}
@@ -27,7 +27,7 @@ nav a:focus-visible{outline:2px solid var(--acc)}
 
 header .tit{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
 header .botonera{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
-#campoSeg{margin:0;align-items:center}#campoSeg .sub{margin:0 4px 0 0}
+#campoSeg,#anatSeg,#planoSeg{margin:0;align-items:center}#campoSeg .sub,#anatSeg .sub,#planoSeg .sub{margin:0 4px 0 0}
 
 /* ---------- modos Principiante / Avanzado ---------- */
 body.modo-principiante .avz{display:none!important}
@@ -283,3 +283,155 @@ label.con-ayuda{cursor:help;text-decoration:underline dotted rgba(151,161,173,.6
 @media (max-width:600px){
   .comparar.doble{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Aviso de uso clínico según la anatomía (js/aviso-anatomia.js) */
+.uso-anat{margin:10px 0 0;padding:9px 12px;border-left:3px solid var(--s4);background:rgba(210,142,5,.09);border-radius:6px;font-size:13.5px;line-height:1.45;color:var(--ink);animation:rm-aparece .25s ease}
+.uso-anat a{color:inherit;text-decoration:underline dotted}
+#v-tecnicas .uso-anat{margin-top:0;margin-bottom:12px}
+td.est small{color:var(--s4)}
+
+/* ===== Paso 14 (07/12/2026): legibilidad y prolijidad ===== */
+:root{--mute:#a6b0bb}
+/* Valores de los recuadros: que nunca se corten (p. ej. 0,90×0,90×5,0) */
+.facts b{font-size:clamp(17px,1.8vw,25px);overflow-wrap:anywhere}
+/* Barras de señal: nombre del tejido en una sola línea */
+.bars .b{grid-template-columns:10.5em minmax(0,1fr) 3.2em}
+.bars .b span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:520px){.bars .b{grid-template-columns:9.5em minmax(0,1fr) 2.6em;font-size:13.5px}}
+/* Textos chicos, un poco más grandes */
+.sub{font-size:12px}
+.equipo{font-size:13px}
+.img .ax,.quad span,.ev-imgs figcaption,.ev-quad span{font-size:12.5px}
+.credito{font-size:13px}
+/* Cuadro de fuentes: que se note que está ahí */
+#fuentes{margin-top:8px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:4px 16px}
+#fuentes summary{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;list-style:none}
+#fuentes summary::-webkit-details-marker{display:none}
+#fuentes summary::before{content:"";width:9px;height:9px;border-right:2px solid var(--acc);border-bottom:2px solid var(--acc);transform:rotate(-45deg);transition:transform .2s ease;margin:0 4px}
+#fuentes[open] summary::before{transform:rotate(45deg)}
+#fuentes summary .mute{font-weight:400;font-size:13px}
+/* Cuando la pestaña usa siempre el cerebro, se dice en el encabezado */
+#anatNota{font-size:12.5px;color:var(--mute);margin-left:4px}
+#planoSeg[hidden]{display:none}
+/* Aviso de seguridad (paso 21, auditoría 07/12/2026): siempre visible, texto pedido por Roman */
+.aviso-seg{margin:12px 0 0;padding:9px 12px;border-left:3px solid var(--warn);background:rgba(255,107,107,.08);border-radius:0 8px 8px 0;font-size:13.5px;line-height:1.45;color:var(--ink);max-width:90ch}
+footer .aviso-seg{margin:12px 0}
+.inicio-aviso{margin:16px 0 0;font-size:12.5px;text-align:left;max-width:none}
+
+/* Paso 24: modo examen y ejercicios guiados */
+.ev-examen{position:fixed;top:0;left:0;right:0;z-index:6;background:#b3261e;color:#fff;text-align:center;font-weight:700;letter-spacing:.06em;padding:7px 12px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+body.modo-examen{padding-top:36px}
+body.modo-examen .note.prin,body.modo-examen #aWhat,body.modo-examen #aFix,body.modo-examen #kNote,body.modo-examen #ayudaTip{display:none!important}
+.ej-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:12px}
+.ej-item{display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;color:inherit;font:inherit;cursor:pointer}
+.ej-item:hover{border-color:var(--acc)}
+.ej-item .sub{margin:0}
+.ej-dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:10px 0 16px}
+.ej-dl dt{font-weight:600;color:var(--acc)}
+.ej-dl dd{margin:0}
+.ej-banda{align-items:flex-start;max-height:60vh;overflow:auto}
+.ej-res{margin-top:8px;max-width:90ch}
+.ej-res ul{margin:4px 0 8px 18px;padding:0}
+.ej-ok{color:#7fd88f}.ej-mal{color:#ffb4a8}
+
+/* Paso 26: protocolos del servicio */
+#protServBox{margin-top:10px}
+#protServ button{font-family:inherit;font-size:13px}
+.prot-nota{margin-top:10px;font-size:13.5px;line-height:1.5;border-left:3px solid var(--acc);padding:6px 10px;background:rgba(255,255,255,.03);border-radius:0 6px 6px 0}
+body.ev-desafio #protServBox,body.modo-examen #protServBox{display:none!important}
+
+/* Paso 27: navegador respiratorio de la colangio */
+.nav-caja{margin-top:10px;background:#0b0d10;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.nav-caja canvas{width:100%;height:150px;display:block}
+.nav-caja .mute{font-size:12.5px;margin-top:4px}
+
+/* Guía de secuencias (pestaña 6, js/vista-guia.js; 12/12/2026) */
+nav a[href="#guia"]{--ico:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4z%22/%3E%3Cpath d=%22M20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z%22/%3E%3C/svg%3E')}
+.guia{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:clamp(18px,3vw,40px);align-items:start}
+@media (max-width:860px){.guia{grid-template-columns:1fr}}
+#guiaLista .sub:first-child{margin-top:0}
+.g-ficha h2{margin:0 0 12px}
+.g-fila{margin:0 0 12px;max-width:80ch;line-height:1.55}
+.g-fila ul{margin:4px 0 0;padding-left:22px}.g-fila li{margin:2px 0}
+.g-ref{color:var(--mute);font-size:.72em;margin-left:1px}
+.g-fis{color:var(--mute);font-size:.92em}
+.g-ver{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.g-ver .note,.g-ver p{margin:10px 0 0}
+.g-refs{margin-top:16px;font-size:13px;color:var(--mute)}.g-refs summary{cursor:pointer}.g-refs ol{padding-left:28px;margin:8px 0 0}
+.g-examen{display:none}
+body.modo-examen #v-guia .g-examen{display:block}
+body.modo-examen #v-guia .guia{display:none}
+
+/* Consola (pestaña 7, js/vista-consola.js; 12/12/2026) */
+nav a[href="#consola"]{--ico:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%223%22 y=%224%22 width=%2218%22 height=%2212%22 rx=%222%22/%3E%3Cpath d=%22M8 20h8M12 16v4M7 8h4M7 12h2M14 8h3M13 12h4%22/%3E%3C/svg%3E')}
+.consola{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:clamp(18px,3vw,36px);align-items:start}
+@media (max-width:1000px){.consola{grid-template-columns:1fr}}
+.cs-pantalla{background:#2b2f35;border:1px solid #3d434c;border-radius:10px;overflow:hidden;font-family:"IBM Plex Sans Condensed","IBM Plex Sans",sans-serif}
+.cs-titulo{padding:8px 14px;background:#1c1f24;font-weight:600;font-size:15px}
+.cs-titulo .mute{font-weight:400;font-size:13px}
+.cs-titulo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.cs-proto{display:flex;flex-wrap:wrap;gap:6px}
+.cs-proto button{background:#2b2f35;border:1px solid #3d434c;border-radius:6px;color:var(--ink);font:inherit;padding:5px 12px;cursor:pointer}
+.cs-proto button:hover{border-color:#5c6470;background:#33383f}
+.cs-proto button[aria-pressed="true"]{border-color:var(--acc);background:rgba(76,194,255,.12)}
+.cs-proto button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.cs-barra{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:4px 18px;padding:6px 14px;background:#24282e;border-bottom:1px solid #3d434c}
+.cs-info{background:none;border:0;color:var(--ink);font:inherit;font-size:14.5px;font-weight:600;padding:3px 6px;border-radius:5px;cursor:pointer}
+.cs-tabs{display:flex;flex-wrap:wrap;background:#1f2328;border-bottom:1px solid #3d434c}
+.cs-tabs button{flex:1 1 auto;background:none;border:0;border-right:1px solid #3d434c;color:var(--ink);font:inherit;font-size:14.5px;padding:9px 12px;cursor:pointer}
+.cs-tabs button[aria-pressed="true"]{background:#4a5059;font-weight:600}
+.cs-tabs button:disabled{color:#5f6772;cursor:not-allowed}
+.cs-subs{background:#2b2f35}.cs-subs button{flex:0 1 auto;font-size:13.5px;padding:6px 14px}
+.cs-campos{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;padding:16px 14px 20px;min-height:300px;align-content:start}
+@media (max-width:640px){.cs-campos{grid-template-columns:1fr}}
+.cs-col{display:flex;flex-direction:column;gap:4px}
+.cs-campo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:10px;background:none;border:1px solid transparent;border-radius:6px;color:var(--ink);font:inherit;font-size:14px;padding:4px 6px;text-align:left;cursor:pointer}
+.cs-rot{text-align:right;color:#d5dbe2}
+.cs-val{display:flex;align-items:center;gap:6px;min-width:0}
+.cs-caja{position:relative;flex:1 1 auto;min-width:0;background:#3a3f46;border:1px solid #565d67;border-radius:3px;padding:3px 24px 3px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cs-caja.cs-n{text-align:right}.cs-caja.cs-t{background:none;border-color:transparent;padding-left:0}
+.cs-flechas,.cs-baja{position:absolute;right:6px;top:50%;width:0;height:0;border:5px solid transparent}
+.cs-flechas{border-bottom-color:#c9d0d8;transform:translateY(-110%)}.cs-flechas::after{content:"";position:absolute;left:-5px;top:6px;border:5px solid transparent;border-top-color:#c9d0d8}
+.cs-baja{border-top-color:#c9d0d8;transform:translateY(-25%)}
+.cs-u{color:#c9d0d8;font-size:13px;white-space:nowrap}
+.cs-check{width:16px;height:16px;border:1px solid #8a929c;border-radius:2px;background:#3a3f46;display:inline-block}
+.cs-check.si{background:#c9d0d8;box-shadow:inset 0 0 0 3px #3a3f46}
+.cs-ed{padding:0 22px 0 0}
+.cs-ed input{width:100%;background:none;border:0;color:var(--ink);font:inherit;text-align:right;padding:3px 6px;outline:0}
+.cs-ed:focus-within{border-color:var(--acc)}
+.cs-pasos{position:absolute;right:0;top:0;bottom:0;width:20px;display:flex;flex-direction:column;border-left:1px solid #565d67}
+.cs-pasos button{flex:1;min-height:0;background:none;border:0;padding:0;cursor:pointer;display:grid;place-items:center}
+.cs-pasos button::before{content:"";border:4.5px solid transparent;border-bottom-color:#c9d0d8;transform:translateY(-2px)}
+.cs-pasos button:last-child::before{border-bottom-color:transparent;border-top-color:#c9d0d8;transform:translateY(2px)}
+.cs-pasos button:hover{background:#565d67}
+button.cs-check{padding:0;cursor:pointer}
+.cs-cambiado .cs-rot{color:#ffc857}.cs-cambiado .cs-caja,.cs-cambiado .cs-check{border-color:#ffc857}
+.cs-resultado{border-top:1px solid #3d434c;background:#24282e;padding:12px 14px 4px}
+.cs-ress{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.cs-res{background:#1c1f24;border:1px solid #3d434c;border-radius:6px;padding:8px 10px;display:flex;flex-direction:column;height:100%}
+.cs-res span,.cs-res i{font-size:13px;color:#b9c1cb;font-style:normal}.cs-res b{font-size:18px}
+.cs-res.bien b{color:#5fe0a8}.cs-res.mal b{color:#ff9d7a}
+.cs-aviso,.cs-nota{margin:10px 0 0;font-size:14px;line-height:1.4}.cs-nota{color:#b9c1cb}
+.cs-aviso{border-left:3px solid #ff7a6b;background:rgba(255,122,107,.12);padding:7px 10px;border-radius:0 6px 6px 0}
+.cs-pie{background:#24282e;padding:10px 14px 12px}
+.cs-pie button{background:#2b2f35;border:1px solid #565d67;border-radius:6px;color:var(--ink);font:inherit;font-size:14px;padding:6px 14px;cursor:pointer}
+.cs-pie button:hover:not(:disabled){border-color:var(--acc)}.cs-pie button:disabled{opacity:.45;cursor:default}
+.cs-campo:hover,.cs-info:hover{border-color:#5c6470;background:#33383f}
+.cs-campo[aria-pressed="true"],.cs-info[aria-pressed="true"]{border-color:var(--acc);background:rgba(76,194,255,.12)}
+.cs-campo:focus-visible,.cs-info:focus-visible,.cs-tabs button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+#csFicha .g-refs ul{padding-left:18px;margin:8px 0 0}
+body.modo-examen #v-consola .g-examen{display:block}
+body.modo-examen #v-consola .consola,body.modo-examen #v-consola .cs-practica{display:none}
+
+/* Planificador (pestaña 8, js/vista-planificador.js; 12/12/2026) */
+nav a[href="#planificador"]{--ico:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%228%22/%3E%3Cpath d=%22M5 9.5l14-3M5 13.5l14-3M5 17.5l14-3%22/%3E%3C/svg%3E')}
+.pl-cuerpo{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:clamp(18px,3vw,32px);align-items:start}
+@media (max-width:1100px){.pl-cuerpo{grid-template-columns:1fr}}
+.pl-vistas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:640px){.pl-vistas{grid-template-columns:1fr}}
+.pl-loc{width:100%;aspect-ratio:1;background:#000;border:1px solid var(--line);border-radius:6px;touch-action:none;cursor:move}
+.pl-res:empty{display:none}
+.pl-res{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.pl-lista{list-style:none;padding:0;margin:6px 0;display:flex;flex-direction:column;gap:6px}
+#v-planificador .g-refs ol{padding-left:22px}
+body.modo-examen #plMostrar{display:none}

@@ -2,7 +2,7 @@
 "use strict";
 (() => {
   const { $ } = RM;
-  const ROUTES = ["fundamentos", "contraste", "parametros", "espacio-k", "artefactos", "tecnicas", "evaluacion"];
+  const ROUTES = ["fundamentos", "contraste", "parametros", "espacio-k", "artefactos", "tecnicas", "guia", "planificador", "evaluacion"];
   const CLAVE = "simuladorRM.modo"; // el navegador recuerda solo el modo elegido, nada más
   const NOMBRE = { principiante: "Principiante", avanzado: "Avanzado" };
 
@@ -14,7 +14,13 @@
     document.querySelectorAll("nav a").forEach((a) => {
       if (a.getAttribute("href") === "#" + ruta) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
+    if (RM.anatRuta) RM.anatRuta(ruta); // algunas pestañas usan siempre el cerebro (rodilla.js)
     RM.vistas[ruta].mostrar();
+  }
+
+  // Avisa a cada pestaña (modo o campo); si una falla, las demás se ajustan igual (paso 34)
+  function avisarVistas(gancho, valor) {
+    for (const v of Object.values(RM.vistas)) if (v[gancho]) try { v[gancho](valor); } catch (e) { console.error(e); }
   }
 
   // Aplica un modo: muestra u oculta lo marcado con .avz / .prin y avisa a cada pestaña
@@ -22,7 +28,7 @@
     RM.modo = m;
     document.body.classList.toggle("modo-principiante", m === "principiante");
     $("#btnModo").textContent = `Modo: ${NOMBRE[m]} · cambiar`;
-    for (const v of Object.values(RM.vistas)) if (v.modo) v.modo(m);
+    avisarVistas("modo", m);
     if (guardar) try { localStorage.setItem(CLAVE, m); } catch (e) { /* sin almacenamiento: se elige cada vez */ }
   }
 
@@ -31,7 +37,7 @@
   function aplicarCampo(b0) {
     RM.setCampo(b0);
     [...$("#campoSeg").querySelectorAll("button")].forEach((b) => b.setAttribute("aria-pressed", +b.dataset.b === b0));
-    for (const v of Object.values(RM.vistas)) if (v.campo) v.campo(b0);
+    avisarVistas("campo", b0);
     RM.actualizarImagen();
   }
   $("#campoSeg").onclick = (e) => { const b = e.target.closest("button"); if (b && !b.disabled) { aplicarCampo(+b.dataset.b); go(); } };

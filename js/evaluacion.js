@@ -13,7 +13,7 @@
   /* ---------- utilidades ---------- */
   const mezclar = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const azar = (a) => a[Math.floor(Math.random() * a.length)];
-  const tis = (k) => RM.TIS.find((t) => t.k === k);
+  const tis = (k) => RM.TIS.find((t) => t.k === k) || RM.tejCerebro(k); // si hubiera otra anatomía cargada, se corrige con el cerebro
   const S = (k) => RM.senal(tis(k));
   const f0 = (v) => nf(0).format(v), f1 = (v) => nf(1).format(v);
   const SEQN = { SE: "spin eco / TSE", IR: "inversión-recuperación", GRE: "eco de gradiente", SSFP: "bSSFP" };
@@ -45,8 +45,8 @@
         check: () => { const c = RM.calcP(); return { ok: c.secs <= 90 && c.rel >= 0.8, det: `Tiempo ${tiempo(c.secs)} y SNR ${f0(c.rel * 100)} % (FOV ${RM.P.FOV} mm, matriz ${RM.P.Nx}×${RM.P.Ny}, espesor ${f1(RM.P.Th)} mm, NEX ${RM.P.NEX}).` }; } }] },
     "P-D5": { tab: "artefactos", tit: "Sacar el aliasing", consigna: "En la imagen la cabeza se dobla arriba y abajo. Corregilo.",
       explic: "Lo que queda fuera del FOV en la dirección de fase aparece doblado del lado opuesto. Se corrige agrandando el FOV de fase (la cabeza del fantoma mide ≈ 222 mm) o con el sobremuestreo de fase, que cuesta tiempo o SNR.",
-      pasos: [{ setup: () => { RM.aplicarCampo(1.5); Object.assign(RM.artefactos.A, { fovP: 190, os: false }); RM.artefactos.elegir("alias"); },
-        check: () => { const A = RM.artefactos.A; return { ok: A.fovP >= RM.largoFase() || A.os, det: `FOV de fase ${A.fovP} mm${A.os ? ", con sobremuestreo" : ", sin sobremuestreo"}.` }; } }] },
+      pasos: [{ setup: () => { RM.aplicarCampo(1.5); Object.assign(RM.artefactos.A, { fovP: 190, os: false, sw: false }); RM.artefactos.elegir("alias"); },
+        check: () => { const A = RM.artefactos.A; return { ok: A.fovP >= RM.artefactos.largo() || A.os, det: `FOV de fase ${A.fovP} mm${A.os ? ", con sobremuestreo" : ", sin sobremuestreo"}${A.sw ? ", fase izquierda-derecha" : ""}.` }; } }] }, // vale también girar la fase (paso 23)
     "V-D1": { tab: "contraste", tit: "T2 turbo en tiempo y sin imposibles", consigna: "Armá un T2 TSE con TE efectivo entre 80 y 110 ms, en 2:00 o menos (el tiempo está en la pestaña 2) y sin ningún cartel de \"un equipo real no lo permitiría\".",
       explic: "El ETL baja el tiempo (TR × matriz de fase × NEX ÷ ETL), pero alarga el tren. El TE efectivo es el del eco que cae en el centro del k (eco central × ESP), y el tren tiene que entrar en el TR. Por ejemplo: TR 4000, ETL 16, ESP 10 da TE efectivo 100 ms y 2:08 con NEX 2; con ETL 20 baja a 1:42.",
       pasos: [{ setup: () => { RM.aplicarCampo(1.5); preset(1); setC({ ETL: 4 }); Object.assign(RM.P, RM.P_REF); },
@@ -91,7 +91,7 @@
       if (T0.dixMet !== RM.tecnicas.T.dixMet || tec0 !== RM.tecnicas.actual()) { Object.assign(RM.tecnicas.T, T0); RM.tecnicas.elegir(tec0); }
     }
   }
-  const artImg = (k, o) => () => capturar(() => { Object.assign(RM.artefactos.A, o); RM.artefactos.elegir(k); return [{ cv: copia($("#imgA")) }]; });
+  const artImg = (k, o) => () => capturar(() => { Object.assign(RM.artefactos.A, { sw: false }, o); RM.artefactos.elegir(k); return [{ cv: copia($("#imgA")) }]; });
   const contrasteImg = (o) => () => capturar(() => { Object.assign(RM.C, o); RM.actualizarImagen(); const c = document.createElement("canvas"); RM.draw(c, RM.estado.IMG); return [{ cv: c }]; });
 
   const NOMBRES = ["Aliasing", "Movimiento", "Desplazamiento químico", "Susceptibilidad", "Gibbs (truncamiento)", "Zipper", "Espiga", "Borroneado del TSE", "Bandas del bSSFP"];
@@ -213,6 +213,9 @@
   function bloquear(on) {
     document.querySelectorAll("#campoSeg button").forEach((b) => { b.disabled = on; });
     $("#btnModo").disabled = on;
+    // Modo examen (paso 24): cartel fijo arriba; sin ayudas emergentes, sin "Para empezar" y sin las explicaciones de Artefactos y Espacio k
+    document.body.classList.toggle("modo-examen", on); $("#evExamen").hidden = !on;
+    if (on && RM.ejercicios) RM.ejercicios.cancelar();
   }
 
   function intro() {

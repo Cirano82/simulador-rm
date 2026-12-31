@@ -9,6 +9,7 @@
   const A = {
     fovP: 190, os: false, amp: 3, per: true, bw: 60, fs: false, cmp: false, seqS: "GRE", te: 20,
     gNy: 96, gFil: false, gZoom: true,                                    // Gibbs
+    sw: false,                                                              // fase ↔ frecuencia (aliasing, movimiento, químico)
     rfTipo: "espiga", rfD: 24, rfAng: 30, rfI: 30, zX: 40, zI: 40, rfVer: "img", // espiga / zipper
   };
 
@@ -24,10 +25,10 @@
   function buildA() {
     [...$("#arts").children].forEach((b) => b.setAttribute("aria-pressed", b.dataset.k === art));
     const html = {
-      alias: rowA("aF", "FOV en fase", 140, 260, 5, A.fovP) + `<div class="seg" style="margin-top:8px">${tog("aOS", "Sobremuestreo de fase", A.os)}</div>`,
-      mov: rowA("aM", "Movimiento", 0, 10, 0.5, A.amp) + `<div class="seg" style="margin-top:8px">${tog("aPer", "Periódico (respiración, pulso)", A.per)}${tog("aRnd", "Aleatorio (paciente inquieto)", !A.per)}</div>`,
-      chem: rowA("aB", "Ancho de banda", 30, 400, 5, A.bw) + `<div class="seg" style="margin-top:8px">${tog("aFS", "Saturación grasa", A.fs)}</div>`,
-      sus: rowA("aTE", "TE", 4, 60, 1, A.te) + `<div class="seg" style="margin-top:8px">${tog("aGRE", "Eco de gradiente", A.seqS === "GRE")}${tog("aTSE", "Turbo spin eco", A.seqS === "TSE")}</div>`,
+      alias: rowA("aF", "FOV en fase", 140, 260, 5, A.fovP) + `<div class="seg" style="margin-top:8px">${tog("aOS", "Sobremuestreo de fase", A.os)}</div>` + `<div class="seg" style="margin-top:8px">${tog("aSw", "Intercambiar fase y frecuencia", A.sw)}</div>`,
+      mov: rowA("aM", "Movimiento", 0, 10, 0.5, A.amp) + `<div class="seg" style="margin-top:8px">${tog("aPer", "Periódico (respiración, pulso)", A.per)}${tog("aRnd", "Aleatorio (paciente inquieto)", !A.per)}</div>` + `<div class="seg" style="margin-top:8px">${tog("aSw", "Intercambiar fase y frecuencia", A.sw)}</div>`,
+      chem: rowA("aB", "Ancho de banda", 30, 400, 5, A.bw) + `<div class="seg" style="margin-top:8px">${tog("aFS", "Saturación grasa", A.fs)}</div>` + `<div class="seg" style="margin-top:8px">${tog("aSw", "Intercambiar fase y frecuencia", A.sw)}</div>`,
+      sus: rowA("aTE", "TE", 4, 60, 1, A.te) + rowA("aB", "Ancho de banda", 30, 400, 5, A.bw) + `<div class="seg" style="margin-top:8px">${tog("aGRE", "Eco de gradiente", A.seqS === "GRE")}${tog("aTSE", "Turbo spin eco", A.seqS === "TSE")}</div>`,
       gibbs: rowA("aGNy", "Matriz de fase", 64, 256, 16, A.gNy) + `<div class="seg" style="margin-top:8px">${tog("aGZ", "Zoom ×2", A.gZoom)}<button class="btn avz" id="aGF" aria-pressed="${A.gFil}">Filtro de suavizado</button></div>`,
       rf: `<div class="seg">${tog("aEsp", "Espiga", A.rfTipo === "espiga")}${tog("aZip", "Zipper", A.rfTipo === "zipper")}</div>`
         + (A.rfTipo === "espiga"
@@ -37,7 +38,7 @@
     }[art];
     $("#aCtl").innerHTML = html;
     const on = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(el.type === "range" ? "input" : "click", fn); };
-    on("aF", (e) => { A.fovP = +e.target.value; syncA(); }); on("aOS", () => { A.os = !A.os; buildA(); });
+    on("aF", (e) => { A.fovP = +e.target.value; syncA(); }); on("aOS", () => { A.os = !A.os; buildA(); }); on("aSw", () => { A.sw = !A.sw; buildA(); });
     on("aM", (e) => { A.amp = +e.target.value; syncA(); }); on("aPer", () => { A.per = true; buildA(); }); on("aRnd", () => { A.per = false; buildA(); });
     on("aB", (e) => { A.bw = +e.target.value; syncA(); }); on("aFS", () => { A.fs = !A.fs; buildA(); });
     on("aTE", (e) => { A.te = +e.target.value; syncA(); }); on("aGRE", () => { A.seqS = "GRE"; buildA(); }); on("aTSE", () => { A.seqS = "TSE"; buildA(); });
@@ -49,6 +50,13 @@
     syncA();
   }
 
+  // Trasponer (cambiar filas por columnas): así "fase en horizontal" usa el mismo cálculo que "fase en vertical"
+  const tr = (a, w = N, h = N) => { const o = new a.constructor(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) o[x * h + y] = a[y * w + x]; return o; };
+  // Ancho del objeto (mm), para el aliasing con la fase en horizontal
+  const anchoObj = (I) => { let mx = 0; for (let i = 0; i < N * N; i++) if (I[i] > mx) mx = I[i]; let x0 = -1, x1 = -1;
+    for (let x = 0; x < N; x++) { let m = 0; for (let y = 0; y < N; y++) if (I[y * N + x] > m) m = I[y * N + x]; if (m > 0.12 * mx) { if (x0 < 0) x0 = x; x1 = x; } }
+    return x0 < 0 ? 0 : Math.round((x1 - x0 + 1) * (RM.estado.MMPX_REAL || PX)); };
+
   // Calcula la imagen y los textos del artefacto elegido
   function syncA() {
     const cv = $("#imgA"), IMG = RM.base(), real = RM.esReal(); let facts = "", what = "", fix = "";
@@ -56,30 +64,31 @@
     if (art === "alias") {
       $("#o_aF").textContent = A.fovP + " mm";
       // Lo que cae fuera del FOV de fase se suma del lado opuesto (módulo F)
-      const F = Math.round(A.fovP / PX), c0 = Math.round(N / 2 - F / 2), out = new Float32Array(N * F);
+      const F = Math.round(A.fovP / PX), c0 = Math.round(N / 2 - F / 2), out = new Float32Array(N * F), src = A.sw ? tr(IMG) : IMG;
       for (let y = 0; y < N; y++) {
         let yy = y - c0; if (A.os) { if (yy < 0 || yy >= F) continue; } else yy = ((yy % F) + F) % F;
-        for (let x = 0; x < N; x++) out[yy * N + x] += IMG[y * N + x];
+        for (let x = 0; x < N; x++) out[yy * N + x] += src[y * N + x];
       }
-      draw(cv, out, N, F);
-      const largo = RM.largoFase(), fits = A.fovP >= largo;
-      facts = fact(A.fovP + " mm", "FOV en fase") + fact("≈ " + largo + " mm", real ? "Alto de lo que se ve en la imagen" : "Largo de la cabeza") + fact(A.os ? "+ " + nf(0).format(Math.max(0, largo / A.fovP - 1) * 100) + " %" : "0 %", "Tiempo extra por sobremuestreo", false);
-      what = fits || A.os ? "La anatomía entra completa en el FOV de fase: no hay aliasing." : `<b>Lo que ves:</b> la parte ${real ? "de la anatomía" : "de la cabeza"} que queda fuera del FOV en fase (arriba y abajo) aparece doblada del lado opuesto. La señal fuera del FOV no desaparece: se codifica con una fase que el equipo confunde con una posición de adentro.`;
+      if (A.sw) draw(cv, tr(out, N, F), F, N); else draw(cv, out, N, F);
+      const largo = A.sw ? anchoObj(IMG) : RM.largoFase(), fits = A.fovP >= largo;
+      facts = fact(A.fovP + " mm", "FOV en fase") + fact("≈ " + largo + " mm", A.sw ? (real ? "Ancho de lo que se ve en la imagen" : "Ancho de la cabeza") : (real ? "Alto de lo que se ve en la imagen" : "Largo de la cabeza")) + fact(A.os ? "+ " + nf(0).format(Math.max(0, largo / A.fovP - 1) * 100) + " %" : "0 %", "Tiempo extra por sobremuestreo", false);
+      what = fits || A.os ? "La anatomía entra completa en el FOV de fase: no hay aliasing." : `<b>Lo que ves:</b> la parte ${real ? "de la anatomía" : "de la cabeza"} que queda fuera del FOV en fase (${A.sw ? "a los costados" : "arriba y abajo"}) aparece doblada del lado opuesto. La señal fuera del FOV no desaparece: se codifica con una fase que el equipo confunde con una posición de adentro.`;
       fix = "<b>Cómo se corrige:</b> agrandar el FOV, activar el sobremuestreo de fase (más tiempo o menos SNR), girar la dirección de fase para que vaya por el lado más corto, o saturar la anatomía de afuera. En frecuencia el equipo ya sobremuestrea solo.";
-      $("#tagA").textContent = `FOV fase ${A.fovP} mm` + (A.os ? " · con sobremuestreo" : "");
+      $("#tagA").textContent = `FOV fase ${A.fovP} mm` + (A.os ? " · con sobremuestreo" : "") + (A.sw ? " · fase izquierda-derecha" : "");
 
     } else if (art === "mov") {
       $("#o_aM").textContent = nf(1).format(A.amp) + " mm";
       // Cada línea de fase ve al objeto corrido dys[y] píxeles → error de fase en el espacio k
       const r = rng(42), amp = A.amp / PX, dys = Array.from({ length: N }, (_, y) => (A.per ? amp * Math.sin(2 * Math.PI * 9 * y / N) : amp * (r() * 2 - 1)));
-      const K = getK(), re = Float64Array.from(K.re), im = Float64Array.from(K.im);
+      const K = getK(), re = A.sw ? tr(K.re) : Float64Array.from(K.re), im = A.sw ? tr(K.im) : Float64Array.from(K.im);
       for (let y = 0; y < N; y++) { const ph = -2 * Math.PI * kf(y) * dys[y] / N, c = Math.cos(ph), s = Math.sin(ph); for (let x = 0; x < N; x++) { const i = y * N + x, a = re[i], b = im[i]; re[i] = a * c - b * s; im[i] = a * s + b * c; } }
       fft2(re, im, true);
-      draw(cv, mag({ re, im }), N, N, RM.maxIMG() * 0.92);
-      facts = fact(nf(1).format(A.amp) + " mm", "Desplazamiento") + fact("Fase ↕", "Dirección del artefacto") + fact(A.per ? "Fantasmas" : "Borroneado", "Patrón");
+      const mm = mag({ re, im });
+      draw(cv, A.sw ? tr(mm) : mm, N, N, RM.maxIMG() * 0.92);
+      facts = fact(nf(1).format(A.amp) + " mm", "Desplazamiento") + fact(A.sw ? "Fase ↔" : "Fase ↕", "Dirección del artefacto") + fact(A.per ? "Fantasmas" : "Borroneado", "Patrón");
       what = A.amp === 0 ? "Sin movimiento: imagen limpia." : A.per ? "<b>Lo que ves:</b> copias (fantasmas) de la cabeza repetidas en la dirección de <b>fase</b>, a intervalos regulares. El movimiento periódico (respiración, latido, flujo) produce fantasmas separados según su frecuencia." : "<b>Lo que ves:</b> borroneado y rayas en la dirección de <b>fase</b>. Siempre en fase, porque cada línea de fase se adquiere en un momento distinto; la frecuencia se lee en milisegundos y casi no se entera.";
       fix = "<b>Cómo se corrige:</b> inmovilizar y explicarle al paciente; secuencias más rápidas (más ETL, menos NEX o matriz de fase); sincronismo respiratorio o cardíaco; bandas de saturación sobre lo que se mueve; secuencias radiales tipo BLADE; o cambiar la dirección de fase para sacar los fantasmas de la zona de interés.";
-      $("#tagA").textContent = A.amp ? `Movimiento ${A.per ? "periódico" : "aleatorio"} de ${nf(1).format(A.amp)} mm` : "Sin movimiento";
+      $("#tagA").textContent = (A.amp ? `Movimiento ${A.per ? "periódico" : "aleatorio"} de ${nf(1).format(A.amp)} mm` : "Sin movimiento") + (A.sw ? " · fase izquierda-derecha" : "");
 
     } else if (art === "chem") {
       $("#o_aB").textContent = A.bw + " Hz/px";
@@ -87,14 +96,19 @@
       const hz = Math.round(RM.hzGrasa()), sh = hz / A.bw, S = TIS.map((t) => senal(t)), out = new Float32Array(N * N);
       for (let i = 0; i < N * N; i++) { let v = 0; for (let t = 0; t < TIS.length; t++) if (t !== 3) v += FR[t][i] * S[t]; out[i] = v; }
       const fs = A.fs ? 0.05 : 1, x0 = Math.floor(sh), fr = sh - x0;
-      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const f = FR[3][y * N + x] * S[3] * fs; if (!f) continue; const a = x + x0, b = a + 1; if (a < N) out[y * N + a] += f * (1 - fr); if (b < N) out[y * N + b] += f * fr; }
-      const view = new Float32Array(N * N); // zoom 2x sobre el borde izquierdo del cráneo
-      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) view[y * N + x] = out[Math.min(N - 1, Math.floor(64 + y / 2)) * N + Math.floor(20 + x / 2)];
+      // Frecuencia horizontal (normal) o vertical (con fase y frecuencia intercambiadas)
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const f = FR[3][y * N + x] * S[3] * fs; if (!f) continue;
+        if (A.sw) { const a = y + x0, b = a + 1; if (a < N) out[a * N + x] += f * (1 - fr); if (b < N) out[b * N + x] += f * fr; }
+        else { const a = x + x0, b = a + 1; if (a < N) out[y * N + a] += f * (1 - fr); if (b < N) out[y * N + b] += f * fr; }
+      }
+      const view = new Float32Array(N * N); // zoom 2x sobre el borde izquierdo del cráneo (o el de arriba, si la frecuencia es vertical)
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) view[y * N + x] = A.sw ? out[Math.floor(4 + y / 2) * N + Math.floor(64 + x / 2)] : out[Math.min(N - 1, Math.floor(64 + y / 2)) * N + Math.floor(20 + x / 2)];
       draw(cv, view);
-      facts = fact(nf(2).format(sh) + " px", "Desplazamiento de la grasa", sh > 1.5) + fact(hz + " Hz", "Diferencia agua-grasa a " + RM.tesla()) + fact("Frec. ↔", "Dirección");
-      what = `<b>Lo que ves</b> (zoom ×2 del borde izquierdo de la cabeza): la grasa del cuero cabelludo y de la diploe se corre ${nf(2).format(sh)} píxeles en la dirección de <b>frecuencia</b>, dejando un borde negro de un lado y uno blanco del otro. La diferencia agua-grasa crece con el campo: ≈ 80 Hz a 0,55 T y ≈ 217 Hz a 1,5 T. A bajo campo podés usar anchos de banda bajos, ganar SNR y casi no ver este artefacto; a 1,5 T hace falta más ancho de banda para el mismo desplazamiento. Cambiá el campo arriba para comparar.`;
+      facts = fact(nf(2).format(sh) + " px", "Desplazamiento de la grasa", sh > 1.5) + fact(hz + " Hz", "Diferencia agua-grasa a " + RM.tesla()) + fact(A.sw ? "Frec. ↕" : "Frec. ↔", "Dirección");
+      what = `<b>Lo que ves</b> (zoom ×2 del borde ${A.sw ? "de arriba" : "izquierdo"} de la cabeza): la grasa del cuero cabelludo y de la diploe se corre ${nf(2).format(sh)} píxeles en la dirección de <b>frecuencia</b>, dejando un borde negro de un lado y uno blanco del otro. La diferencia agua-grasa crece con el campo: ≈ 80 Hz a 0,55 T y ≈ 217 Hz a 1,5 T. A bajo campo podés usar anchos de banda bajos, ganar SNR y casi no ver este artefacto; a 1,5 T hace falta más ancho de banda para el mismo desplazamiento. Cambiá el campo arriba para comparar.`;
       fix = "<b>Cómo se corrige:</b> subir el ancho de banda (cuesta SNR), usar saturación grasa o STIR, o girar la dirección de frecuencia.";
-      $("#tagA").textContent = `${RM.tesla()} · ${A.bw} Hz/px` + (A.fs ? " · saturación grasa" : "");
+      $("#tagA").textContent = `${RM.tesla()} · ${A.bw} Hz/px` + (A.fs ? " · saturación grasa" : "") + (A.sw ? " · frecuencia arriba-abajo" : "");
 
     } else if (art === "gibbs") {
       $("#o_aGNy").textContent = A.gNy;
@@ -159,28 +173,40 @@
       } else { draw(cv, mag({ re, im }), N, N, mx * 0.92); $("#tagA").textContent = pie + (real ? " · imagen real" : ""); }
 
     } else {
-      $("#o_aTE").textContent = A.te + " ms";
-      // Pérdida de señal que cae con la distancia al seno frontal; crece con TE y con el campo
-      const b0 = RM.B0, cx = 128, cy = 128 - 0.915 * 118, w = new Float32Array(N * N);
+      $("#o_aTE").textContent = A.te + " ms"; $("#o_aB").textContent = A.bw + " Hz/px";
+      // Desfasaje: g(x,y) cae con la distancia a un punto en la zona frontal (aire de los senos; el corte BrainWeb no lo incluye). La constante 0,11 es didáctica (no medida):
+      // solo reproduce que la pérdida crece con TE y con B0. Spin eco reenfoca el desfasaje (sin pérdida),
+      // pero los dos sufren la distorsión geométrica en frecuencia: Δf / ancho de banda por píxel.
+      // Escala de Δf: Δχ aire-tejido ≈ 9,4 ppm (Schenck, Med Phys 1996) → hasta ≈ Δχ·γ·B0/3 junto a la interfaz.
+      const b0 = RM.B0, cx = 128, cy = 128 - 0.915 * 118, w = new Float32Array(N * N), gg = new Float32Array(N * N);
+      const dfMax = 9.4e-6 * 42.58e6 * b0 / 3, gre = A.seqS === "GRE";
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
         const d = Math.max(1, Math.hypot((x - cx) / 20, (y - cy) / 10)), g = Math.min(1, (1 / d) ** 1.8);
-        w[y * N + x] = A.seqS === "GRE" ? Math.exp(-A.te * b0 * 0.11 * g) : 1 - 0.12 * g * b0 / 1.5;
+        gg[y * N + x] = g; w[y * N + x] = gre ? Math.exp(-A.te * b0 * 0.11 * g) : 1;
       }
-      const p = A.seqS === "GRE" ? { seq: "GRE", TR: 400, TE: A.te, FA: 30 } : { seq: "SE", TR: 3500, TE: A.te, TI: 0, FA: 90 };
-      const img = contrastImage(p, w), view = new Float32Array(N * N);
+      const p = gre ? { seq: "GRE", TR: 400, TE: A.te, FA: 30 } : { seq: "SE", TR: 3500, TE: A.te, TI: 0, FA: 90 };
+      const img0 = contrastImage(p, w), img = new Float32Array(N * N);
+      // Distorsión: cada píxel se corre en frecuencia (x) según su Δf local; donde se juntan, se apila señal
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+        const v = img0[y * N + x]; if (!v) continue;
+        const sx = x + dfMax * gg[y * N + x] / A.bw, a = Math.floor(sx), f = sx - a;
+        if (a >= 0 && a < N) img[y * N + a] += v * (1 - f); if (a + 1 >= 0 && a + 1 < N) img[y * N + a + 1] += v * f;
+      }
+      const view = new Float32Array(N * N);
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) view[y * N + x] = img[Math.floor(y / 2) * N + Math.floor(64 + x / 2)];
       draw(cv, view);
-      const near = A.seqS === "GRE" ? Math.exp(-A.te * b0 * 0.11 * 0.35) : 1 - 0.12 * 0.35 * b0 / 1.5;
-      facts = fact(nf(0).format((1 - near) * 100) + " %", "Señal perdida junto al seno frontal", near < 0.6) + fact(RM.tesla(), "Campo") + fact(A.seqS === "GRE" ? "GRE" : "TSE", "Secuencia");
-      what = `<b>Lo que ves</b> (zoom ×2 de la región frontal): junto al aire del seno frontal el campo deja de ser homogéneo y los protones se desfasan, lo que produce un agujero negro de señal. Cuanto más largo el TE y más alto el campo, peor. En eco de gradiente es mucho más marcado que en spin eco, porque el pulso de 180° del spin eco reenfoca ese desfase. El desfase crece con el campo: a 0,55 T es casi tres veces menor que a 1,5 T. Por eso los equipos de bajo campo andan mejor con implantes metálicos, senos y base de cráneo. Cambiá el campo arriba para comparar.`;
-      fix = "<b>Cómo se corrige:</b> preferir spin eco o turbo spin eco, bajar el TE, subir el ancho de banda, achicar el vóxel y usar secuencias con corrección de distorsión. Con implantes, un equipo de menor campo juega con ventaja.";
-      $("#tagA").textContent = `${A.seqS === "GRE" ? "Eco de gradiente" : "Turbo spin eco"} · TE ${A.te} ms · ${RM.tesla()}`;
+      const near = gre ? Math.exp(-A.te * b0 * 0.11 * 0.35) : 1, shMax = dfMax / A.bw;
+      facts = fact(nf(0).format((1 - near) * 100) + " %", "Señal perdida en la zona frontal", near < 0.6) + fact(nf(1).format(shMax) + " px", "Distorsión máxima en frecuencia", shMax > 2) + fact(RM.tesla(), "Campo");
+      what = `<b>Lo que ves</b> (zoom ×2 de la región frontal): en la zona frontal, por el aire de los senos, el campo deja de ser homogéneo (este corte pasa por encima del seno frontal; el efecto se simula igual). Eso hace dos cosas. <b>1) Pérdida de señal:</b> los protones de un mismo vóxel se desfasan y aparece un agujero negro; crece con el TE y con el campo, y casi desaparece en spin eco porque el pulso de 180° reenfoca ese desfase. <b>2) Distorsión:</b> los protones que giran a otra frecuencia se ubican en otro lugar en la dirección de <b>frecuencia</b> (hasta ${nf(1).format(shMax)} píxeles acá), y eso pasa también en spin eco; se achica subiendo el ancho de banda. Las dos cosas son proporcionales al campo: a 0,55 T son casi tres veces menores que a 1,5 T. Por eso los equipos de bajo campo andan mejor con implantes metálicos, senos y base de cráneo. Cambiá el campo arriba para comparar.`;
+      fix = "<b>Cómo se corrige:</b> preferir spin eco o turbo spin eco (cuesta tiempo frente al eco de gradiente), bajar el TE, subir el ancho de banda (cuesta SNR), achicar el vóxel (cuesta SNR) y, con implantes, usar secuencias con corrección de distorsión. Un equipo de menor campo juega con ventaja. <br><span class=\"mute\">La forma de la pérdida es un modelo didáctico; la escala de la distorsión sale de Δχ aire-tejido ≈ 9,4 ppm (Schenck 1996).</span>";
+      $("#tagA").textContent = `${gre ? "Eco de gradiente" : "Turbo spin eco"} · TE ${A.te} ms · ${A.bw} Hz/px · ${RM.tesla()}`;
     }
     // Desplazamiento químico y susceptibilidad necesitan saber dónde hay grasa y aire: siempre con el fantoma
     if (real && (art === "chem" || art === "sus")) {
       what = "<b>Con imagen real:</b> este artefacto necesita saber dónde hay grasa y dónde hay aire, y eso una imagen sola no lo dice. Por eso se muestra con el fantoma.<br>" + what;
       $("#tagA").textContent = "Fantoma · " + $("#tagA").textContent;
     }
+    $("#aAx").textContent = A.sw && ["alias", "mov", "chem"].includes(art) ? "Fase ↔ · Frecuencia ↕" : "Fase ↕ · Frecuencia ↔";
     $("#aFacts").innerHTML = facts; $("#aWhat").innerHTML = what; $("#aFix").innerHTML = fix;
   }
 
@@ -188,5 +214,5 @@
   const modo = (m) => { if (m === "principiante") A.gFil = false; };
   RM.vistas.artefactos = { mostrar: buildA, modo };
   // Para la evaluación: estado de los controles y elegir un artefacto (dibuja en #imgA aunque la pestaña esté oculta)
-  RM.artefactos = { A, actual: () => art, elegir: (k) => { art = k; buildA(); } };
+  RM.artefactos = { A, actual: () => art, elegir: (k) => { art = k; buildA(); }, largo: () => (A.sw ? anchoObj(RM.base()) : RM.largoFase()) }; // largo: lo que mide la anatomía en la dirección de fase
 })();

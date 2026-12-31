@@ -1,40 +1,31 @@
-/* fantoma.js — fantoma sintético de cerebro axial (256×256, 0,9375 mm/px).
-   tissueAt(x, y) devuelve el índice del tejido en RM.TIS (o -1 = aire).
-   RM.FR[t] guarda la fracción de cada tejido por píxel (supermuestreo 3×3,
-   así los bordes tienen volumen parcial). */
+/* fantoma.js — fantoma de cerebro axial a nivel de los ganglios de la base (256×256, 0,9375 mm/px).
+   Paso 29 (08/12/2026): la anatomía sale del fantoma digital BrainWeb (js/fantoma-brainweb.js), no de un dibujo.
+   El dibujo anterior (paso 15) está en respaldo\29-brainweb\js\fantoma.js.
+   RM.FR[t] guarda la fracción de cada tejido por píxel (el volumen parcial viene del modelo "fuzzy" de BrainWeb).
+   tissueAt(x, y) devuelve el tejido con más fracción en ese píxel (o -1 = aire). */
 "use strict";
 (() => {
   const N = RM.N;
 
-  function tissueAt(x, y) {
-    const u = (x - 128) / 100, v = (y - 128) / 118, r = Math.hypot(u, v), th = Math.atan2(v, u);
-    if ((u / 0.13) ** 2 + ((v + 0.915) / 0.045) ** 2 < 1) return -1; // seno frontal (aire)
-    if (r > 1) return -1;
-    // cuero cabelludo, diploe y tablas óseas, LCR periférico
-    if (r > 0.94) return 3; if (r > 0.92) return 4; if (r > 0.905) return 3; if (r > 0.89) return 4; if (r > 0.865) return 2;
-    if (Math.abs(u) < 0.014 && (v < -0.3 || v > 0.42)) return 2; // cisura interhemisférica
-    for (const s of [-1, 1]) { // ventrículos laterales
-      const du = u - s * 0.1, dv = v + 0.02, a = Math.cos(s * .35), b = Math.sin(s * .35);
-      if (((du * a + dv * b) / 0.055) ** 2 + ((-du * b + dv * a) / 0.22) ** 2 < 1) return 2;
-    }
-    const rw = 0.70 + 0.04 * Math.sin(7 * th + .5) + 0.025 * Math.sin(13 * th + 1.3); // límite cortico-subcortical
-    const sul = Math.sin(23 * th) + 0.5 * Math.sin(37 * th + 2);                    // surcos
-    if (r > rw + 0.03 && sul > 1.05) return 2;
-    if (r > rw) return 1;
-    for (const s of [-1, 1]) if (((u - s * 0.22) / 0.08) ** 2 + ((v - 0.1) / 0.12) ** 2 < 1) return 1; // núcleos grises
-    return 0;
-  }
+  // 6 tejidos: SB, SG, LCR, grasa, hueso, músculo (índice 5; la piel de BrainWeb está sumada acá)
+  const FR = RM.BRAINWEB.map((b64) => {
+    const s = atob(b64), f = new Float32Array(N * N);
+    for (let i = 0; i < N * N; i++) f[i] = s.charCodeAt(i) / 255;
+    return f;
+  });
+  delete RM.BRAINWEB; // ya no hace falta la copia en texto
 
-  const FR = RM.TIS.map(() => new Float32Array(N * N));
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    for (let sy = 0; sy < 3; sy++) for (let sx = 0; sx < 3; sx++) {
-      const t = tissueAt(x + (sx + .5) / 3 - .5, y + (sy + .5) / 3 - .5);
-      if (t >= 0) FR[t][y * N + x] += 1 / 9;
-    }
+  function tissueAt(x, y) {
+    x = Math.round(x); y = Math.round(y);
+    if (x < 0 || y < 0 || x >= N || y >= N) return -1;
+    const i = y * N + x; let t = -1, m = 0.5 * (1 - FR.reduce((a, f) => a + f[i], 0)); // aire si domina el fondo
+    for (let k = 0; k < FR.length; k++) if (FR[k][i] > m) { m = FR[k][i]; t = k; }
+    return t;
   }
 
   // Mapa de inhomogeneidad de campo (sintético), normalizado a 1 en el peor punto:
-  // un gradiente suave de lado a lado más el efecto del aire del seno frontal.
+  // un gradiente suave de lado a lado más el efecto del aire de los senos en la zona frontal
+  // (el corte de BrainWeb no pasa por el seno frontal; se mantiene el efecto, decisión de Roman 08/12/2026).
   const CAMPO = new Float32Array(N * N), cx = 128, cy = 128 - 0.915 * 118;
   let mx = 0;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {

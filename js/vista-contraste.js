@@ -4,9 +4,9 @@
 "use strict";
 (() => {
   const { $, TIS, C, nf, ms, col, tiNull, draw, lineChart, epg, tesla } = RM;
-  const T1 = (k) => TIS.find((t) => t.k === k).T1; // T1 del campo elegido
+  const T1 = (k) => RM.tej(k).T1; // T1 del campo elegido, en la anatomía activa (rodilla.js)
   // T1 de sustancia blanca, gris y grasa a 0,55 o 1,5 T, tomados de la tabla con fuentes (tejidos.js)
-  const t1De = (b0) => ["SB", "SG", "GR"].map((k) => nf(0).format(RM.DATOS[k].T1[b0 === 0.55 ? 0 : 1][0])).join(", ").replace(/, ([^,]*)$/, " y $1");
+  const t1De = (b0, ks = ["SB", "SG", "GR"]) => ks.map((k) => nf(0).format(RM.DATOS[k].T1[b0 === 0.55 ? 0 : 1][0])).join(", ").replace(/, ([^,]*)$/, " y $1");
 
   // Presets ilustrativos (pendiente: reemplazar por los protocolos reales del servicio)
   const PRESETS = [
@@ -15,6 +15,8 @@
     { n: "STIR", p: { seq: "IR", TR: 4000, TE: 40, ETL: 12, TI: "fat" } }, { n: "T1 GRE", p: { seq: "GRE", TR: 250, TE: 5, FA: 70 } },
     { n: "bSSFP", p: { seq: "SSFP", TRb: 5, FA: 60 }, BW: 500 }, // con 150 Hz/píxel la lectura (6,7 ms) no entra en el TR de 5 ms
   ];
+  // En la rodilla, la DP se hace como en los protocolos clínicos de rodilla: TE ≈ 30 ms (Jordan y col. 2013, DP TSE TR 3000, TE 29, ETL 6)
+  const PRESET_ROD = { DP: { seq: "SE", TR: 3000, TE: 30, ETL: 6 } };
   const SEQS = [{ k: "SE", n: "Spin eco / TSE" }, { k: "IR", n: "Inversión-recuperación (TSE)" }, { k: "GRE", n: "GRE spoiled" }, { k: "SSFP", n: "GRE balanceado (bSSFP)" }];
   // Cómo se llama cada secuencia en el equipo del servicio (verificado en su guía de referencia, ver RM.enElEquipo)
   const EQUIPO_SEQ = {
@@ -31,7 +33,7 @@
   $("#seqs").innerHTML = SEQS.map((s) => `<button data-k="${s.k}"${s.k === "SSFP" ? ' class="avz"' : ""}>${s.n}</button>`).join("");
   $("#presets").onclick = (e) => {
     const b = e.target.closest("button"); if (!b) return;
-    const p = PRESETS[+b.dataset.i]; preset = p.n; Object.assign(C, { ESP: 10, ALFA: 180 }, p.p);
+    const p = PRESETS[+b.dataset.i]; preset = p.n; Object.assign(C, { ESP: 10, ALFA: 180 }, RM.anat === "rodilla" && PRESET_ROD[p.n] ? PRESET_ROD[p.n] : p.p);
     // Cada preset es un protocolo: también fija el ancho de banda (pestaña 2); el de referencia salvo que diga otro
     RM.P.BW = p.BW || RM.P_REF.BW;
     // "csf" / "fat": el TI se calcula para anular el LCR o la grasa con el tiempo de recuperación real
@@ -88,11 +90,11 @@
     // Texto explicativo
     const order = vis.map((t, i) => [t.name, S[i]]).sort((a, b) => b[1] - a[1]);
     let txt = `Más brillante: <b>${order[0][0]}</b>. Más oscuro: <b>${order[order.length - 1][0]}</b>. `;
-    const rec = RM.trRec();
-    if (C.seq === "IR") txt += `Con TR ${ms(C.TR)} (y ${ms(rec)} de recuperación después del tren), el TI que anula la grasa es ≈ <b>${nf(0).format(tiNull(T1("GR"), rec))} ms</b> y el que anula el LCR ≈ <b>${ms(tiNull(T1("LCR"), rec))}</b> (a ${tesla()}). `;
+    const rec = RM.trRec(), rod = RM.anat === "rodilla";
+    if (C.seq === "IR") txt += `Con TR ${ms(C.TR)} (y ${ms(rec)} de recuperación después del tren), el TI que anula la grasa es ≈ <b>${nf(0).format(tiNull(T1("GR"), rec))} ms</b> y el que anula ${RM.nombreLiquido()} ≈ <b>${ms(tiNull(T1("LCR"), rec))}</b> (a ${tesla()}). `;
     else if (gre) txt += `En eco de gradiente el decaimiento es por T2*, más rápido que el T2: con TE largo la imagen se oscurece rápido. `;
-    else if (ssfp) txt += `En bSSFP el contraste depende del cociente T2/T1: el LCR y la grasa brillan; la sustancia gris y la blanca quedan oscuras, con poco contraste entre ellas. El TE es la mitad del TR. `;
-    else txt += C.TR < 900 && teEf < 30 ? "TR y TE cortos: domina el T1 (la grasa y la sustancia blanca brillan, el LCR queda oscuro). " : C.TR > 2500 && teEf > 70 ? "TR y TE largos: domina el T2 (el LCR brilla). " : C.TR > 2500 && teEf < 30 ? "TR largo y TE corto: domina la densidad protónica. " : "Contraste mixto: ni TR ni TE están en la zona típica de una ponderación pura. ";
+    else if (ssfp) txt += rod ? `En bSSFP el contraste depende del cociente T2/T1: el líquido y la grasa brillan; el músculo y el cartílago quedan más oscuros. El TE es la mitad del TR. ` : `En bSSFP el contraste depende del cociente T2/T1: el LCR y la grasa brillan; la sustancia gris y la blanca quedan oscuras, con poco contraste entre ellas. El TE es la mitad del TR. `;
+    else txt += C.TR < 900 && teEf < 30 ? (rod ? "TR y TE cortos: domina el T1 (la grasa y la médula ósea brillan, el líquido queda oscuro). " : "TR y TE cortos: domina el T1 (la grasa y la sustancia blanca brillan, el LCR queda oscuro). ") : C.TR > 2500 && teEf > 70 ? (rod ? "TR y TE largos: domina el T2 (el líquido brilla). " : "TR y TE largos: domina el T2 (el LCR brilla). ") : C.TR > 2500 && teEf <= 30 ? "TR largo y TE corto: domina la densidad protónica. " : "Contraste mixto: ni TR ni TE están en la zona típica de una ponderación pura. ";
     const avz = RM.modo !== "principiante"; // los detalles del tren de ecos solo en Avanzado
     if (avz && tse && C.ETL > 1) {
       txt += `<br>TE efectivo <b>${teEf} ms</b>: el eco ${nc} de ${C.ETL} cae en el centro del espacio k. El tren dura ${dur} ms. `;
@@ -107,7 +109,7 @@
     const seg = RM.seguridad(), nivel = (v) => (v < 50 ? ["ok", "Bajo"] : v < 90 ? ["med", "Medio"] : ["bad", "Alto"]);
     const [cS, tS] = nivel(seg.sar), [cP, tP] = nivel(seg.pns);
     $("#segFacts").innerHTML = avz
-      ? `<div class="${cS}"><b>${nf(0).format(seg.sar)} %</b><span>SAR estimado a ${tesla()} (del límite, modo normal)</span></div><div class="${nivel(seg.sarOtro)[0]}"><b>${nf(0).format(seg.sarOtro)} %</b><span>El mismo protocolo a ${tesla(seg.otro)}</span></div><div class="${cP}"><b>${nf(0).format(seg.pns)} %</b><span>PNS estimado (del umbral) · ${nf(0).format(seg.usada)} T/m/s</span></div>`
+      ? `<div class="${cS}"><b>${nf(0).format(seg.sar)} %</b><span>SAR estimado a ${tesla()}: % del límite, modo normal (educativo, no calibrado)</span></div><div class="${nivel(seg.sarOtro)[0]}"><b>${nf(0).format(seg.sarOtro)} %</b><span>El mismo protocolo a ${tesla(seg.otro)}</span></div><div class="${cP}"><b>${nf(0).format(seg.pns)} %</b><span>PNS estimado: % del umbral (educativo, no calibrado) · ${nf(0).format(seg.usada)} T/m/s</span></div>`
       : `<div class="${cS}"><b>${tS}</b><span>SAR (calentamiento por RF)</span></div><div class="${cP}"><b>${tP}</b><span>PNS (estimulación nerviosa)</span></div><div><b>×${nf(seg.otro > RM.B0 ? 1 : 2).format((seg.otro / RM.B0) ** 2)}</b><span>SAR del mismo protocolo a ${tesla(seg.otro)}</span></div>`;
     // Por encima del límite: el equipo no lo corre (la estimación no tiene fuente, por eso va acá y no en el cartel de avisos)
     const pasa = [seg.sar >= 100 ? "el SAR" : "", seg.pns >= 100 ? "el PNS" : ""].filter(Boolean);
@@ -120,7 +122,9 @@
     txt += `<br>${avz ? `<b>Seguridad (estimación):</b> el SAR crece con el cuadrado del campo y del ángulo: con el mismo protocolo, a 0,55 T es ≈ ${relSAR} veces menor que a 1,5 T. El PNS depende de la pendiente de los gradientes: el de lectura acá es de ${nf(1).format(seg.G)} mT/m${seg.limitada ? `, y para entrar en el tiempo pediría ${nf(0).format(seg.pendiente)} T/m/s: un equipo típico de ${tesla()} (≈ ${RM.EQUIPO.Smax} T/m/s) no llega, así que alargaría el ESP o el TE mínimo` : ""}.` : `El SAR es cuánto calienta la radiofrecuencia al paciente: crece con el cuadrado del campo (a 0,55 T es ≈ ${relSAR} veces menor que a 1,5 T). El PNS es el cosquilleo por los gradientes.`}`;
     // Nota del campo: cómo cambia el T1
     const tiG = nf(0).format(T1("GR") * Math.LN2);
-    $("#campoNota").innerHTML = `A <b>${tesla()}</b> el T1 de la sustancia blanca es ≈ ${T1("SB")} ms, el de la gris ≈ ${T1("SG")} ms y el de la grasa ≈ ${T1("GR")} ms. Con menos campo el T1 es más corto (a 0,55 T: ${t1De(0.55)}; a 1,5 T: ${t1De(1.5)} ms; fuentes al pie): el T1 se logra con TR más cortos y el TI que anula la grasa en el STIR baja (acá ≈ ${tiG} ms con recuperación completa). Cambiá el campo arriba y mirá cómo se mueven las curvas.`;
+    $("#campoNota").innerHTML = rod
+      ? `A <b>${tesla()}</b> el T1 del músculo es ≈ ${T1("MU")} ms, el del cartílago ≈ ${T1("CA")} ms y el de la grasa ≈ ${T1("GR")} ms. Con menos campo el T1 es más corto (a 0,55 T: ${t1De(0.55, ["MU", "CA", "GR"])}; a 1,5 T: ${t1De(1.5, ["MU", "CA", "GR"])} ms; algunos son estimados, ver fuentes al pie): el T1 se logra con TR más cortos y el TI que anula la grasa en el STIR baja (acá ≈ ${tiG} ms con recuperación completa).`
+      : `A <b>${tesla()}</b> el T1 de la sustancia blanca es ≈ ${T1("SB")} ms, el de la gris ≈ ${T1("SG")} ms y el de la grasa ≈ ${T1("GR")} ms. Con menos campo el T1 es más corto (a 0,55 T: ${t1De(0.55)}; a 1,5 T: ${t1De(1.5)} ms; fuentes al pie): el T1 se logra con TR más cortos y el TI que anula la grasa en el STIR baja (acá ≈ ${tiG} ms con recuperación completa). Cambiá el campo arriba y mirá cómo se mueven las curvas.`;
     $("#nullInfo").innerHTML = txt;
     RM.diagrama.dibujar();
     drawCurves();
@@ -240,4 +244,5 @@
   }
 
   RM.vistas.contraste = { iniciar: syncC, mostrar: syncC, modo, campo };
+  RM.contraste = { soltarPreset: () => { preset = null; } };
 })();

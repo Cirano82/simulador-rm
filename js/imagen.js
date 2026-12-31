@@ -108,7 +108,9 @@
     // Control de anonimización: solo se mira si el nombre o el ID del paciente están vacíos. Nunca se muestran.
     const vacio = (s) => { const t = s.replace(/\^/g, "").trim(); return !t || /^(anon.*|an[oó]nimo.*|x+|\*+|0+|-+|none|n\/?a)$/i.test(t); };
     const sinAnonimizar = !vacio(txt(0x00100010)) || !vacio(txt(0x00100020));
-    return { w, h, datos: out, tipo: `DICOM ${bits} bits` + (comp ? " (JPEG sin pérdida)" : "") + (cuadros > 1 ? " multicorte" : ""), sinAnonimizar, cuadros };
+    // Tamaño del píxel (0028,0030): "fila\\columna" en mm. Si falta, se supone que el lado largo mide 240 mm.
+    const esp = txt(0x00280030).split("\\").map(parseFloat), mmFila = esp[0] > 0 && esp[0] < 20 ? esp[0] : null;
+    return { w, h, mmFila, datos: out, tipo: `DICOM ${bits} bits` + (comp ? " (JPEG sin pérdida)" : "") + (cuadros > 1 ? " multicorte" : ""), sinAnonimizar, cuadros };
   }
 
   /* ---------- PNG / JPG (los decodifica el navegador) ---------- */
@@ -183,7 +185,10 @@
       const im = await leerArchivo(archivos[i].file, archivos[i].cuadro);
       if (yo !== pedido) return; // ya se pidió otra
       E.REAL = ajustar(im); E.KREAL = null; E.LARGO_REAL = null; E.usarReal = true;
+      // mm por píxel del simulador en la dirección de fase (vertical): el ajuste escala por max(w, h) / N
+      E.MMPX_REAL = im.mmFila ? im.mmFila * Math.max(im.w, im.h) / N : null;
       estado(`Imagen ${archivos.length > 1 ? `${i + 1} de ${archivos.length}` : "cargada"} · ${im.w}×${im.h} · ${im.tipo}`
+        + (im.mmFila ? ` · píxel ${RM.nf(2).format(im.mmFila)} mm (del DICOM)` : " · sin tamaño de píxel: se supone que el lado largo mide 240 mm")
         + (im.sinAnonimizar ? `<br><b>Atención:</b> el encabezado de este DICOM tiene nombre o ID de paciente: <b>no parece anonimizado</b>. El simulador no lo muestra ni lo guarda, pero anonimizalo antes de usarlo en clase.` : ""), im.sinAnonimizar);
     } catch (err) {
       if (yo !== pedido) return;

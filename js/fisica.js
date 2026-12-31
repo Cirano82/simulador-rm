@@ -80,6 +80,7 @@
   // Espacio k de cada tejido por separado (se calcula una sola vez)
   let KT = null;
   const kTejidos = () => (KT ||= FR.map((f) => RM.toK(f)));
+  RM.olvidarK = () => { KT = null; }; // al cambiar de anatomía (rodilla.js)
 
   /* ---------- imagen de contraste ---------- */
   RM.imagenContraste = (p = RM.C) => {
@@ -161,11 +162,11 @@
 
   // Largo del objeto en la dirección de fase (mm): la cabeza del fantoma mide ≈ 222 mm
   RM.largoFase = () => {
-    if (!RM.esReal()) return 222;
+    if (!RM.esReal()) return RM.LARGO_ANAT || (RM.anat === "rodilla" ? 240 : 222); // lo calcula rodilla.js para cada corte; si toca el borde, 240
     if (RM.estado.LARGO_REAL) return RM.estado.LARGO_REAL;
     const I = RM.estado.REAL; let y0 = -1, y1 = -1;
     for (let y = 0; y < N; y++) { let m = 0; for (let x = 0; x < N; x++) if (I[y * N + x] > m) m = I[y * N + x]; if (m > 0.12) { if (y0 < 0) y0 = y; y1 = y; } }
-    return (RM.estado.LARGO_REAL = y0 < 0 ? 0 : Math.round((y1 - y0 + 1) * RM.PX));
+    return (RM.estado.LARGO_REAL = y0 < 0 ? 0 : Math.round((y1 - y0 + 1) * (RM.estado.MMPX_REAL || RM.PX))); // MMPX_REAL: del DICOM (0028,0030)
   };
 
   // Ruido gaussiano complejo fijo (semilla 7): pares re, im por píxel
