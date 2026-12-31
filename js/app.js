@@ -15,6 +15,7 @@
       if (a.getAttribute("href") === "#" + ruta) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
     if (RM.anatRuta) RM.anatRuta(ruta); // algunas pestañas usan siempre el cerebro (rodilla.js)
+    if (RM.unaPantalla) RM.unaPantalla(); // cada pestaña entra entera en la pantalla (una-pantalla.js)
     RM.vistas[ruta].mostrar();
   }
 

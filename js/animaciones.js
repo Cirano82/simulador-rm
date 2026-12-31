@@ -17,7 +17,7 @@
   btn.onclick = () => {
     if (!marco) { // se carga recién la primera vez; después conserva la escena en la que quedó
       marco = document.createElement("iframe");
-      marco.title = "Animaciones: cómo se forma la imagen"; marco.allow = "fullscreen";
+      marco.title = "Animaciones: cómo se forma la imagen"; marco.allow = "fullscreen *"; // con «*»: abierto con doble clic (file://) el navegador trata al marco como de otro sitio y sin eso bloquea la pantalla completa
       if (RM.ANIMACION_HTML) marco.srcdoc = RM.ANIMACION_HTML; else marco.src = "animacion.html";
       marco.onload = () => { if (!capa.hidden) marco.focus(); }; // para que anden las flechas y el presentador
       capa.appendChild(marco);

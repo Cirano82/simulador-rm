@@ -444,3 +444,253 @@ body.con-animacion{overflow:hidden}
 #animCapa[hidden]{display:none}
 #animCapa .anim-barra{padding:8px 20px;border-bottom:1px solid var(--line)}
 #animCapa iframe{flex:1;width:100%;min-height:0;border:0}
+
+/* ===== Paso 54 (31/12/2026): Contraste entera en una pantalla, sin scroll (js/una-pantalla.js) =====
+   Diseño «todo junto» elegido por Roman. La clase body.una-pantalla la pone el JS solo si la ventana alcanza (≥ 1240 × 620).
+   --u es «un píxel» que crece con la pantalla: en 1366 × 700 vale 1px y en 1920 × 1080, 1,4px. */
+#colGraficos{grid-column:1/-1;min-width:0}
+#curvesBox,#trenBox{margin-top:28px}
+#btnAvisoC,#btnProtNota,.barra-notas{display:none}
+#ventana{width:min(860px,92vw);max-height:86vh;padding:0;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#ventana[open]{display:flex;flex-direction:column}
+#ventana::backdrop{background:rgba(4,7,10,.65)}
+.ventana-cab{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.ventana-cab h2{margin:0}
+#ventanaCuerpo{padding:6px 20px 20px;overflow-y:auto}
+#ventanaCuerpo>*{max-width:none}
+
+body.una-pantalla{--u:clamp(.89px,min(100vw / 1366,100vh / 700),1.45px);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.una-pantalla .band{padding:calc(8*var(--u)) calc(16*var(--u))}
+.una-pantalla header.band{flex:none;padding-bottom:0}
+.una-pantalla header .tit{flex-wrap:nowrap}
+.una-pantalla header .botonera{flex-wrap:nowrap;gap:calc(7*var(--u))}
+.una-pantalla header h1{font-size:calc(19*var(--u));white-space:nowrap}
+.una-pantalla header>p{display:none}
+.una-pantalla nav{margin:calc(7*var(--u)) 0;padding:3px;gap:2px}
+.una-pantalla nav a{min-height:calc(29*var(--u));padding:2px calc(8*var(--u));font-size:calc(12.5*var(--u));white-space:nowrap}
+.una-pantalla nav a::before{margin-right:calc(4*var(--u))}
+.una-pantalla header .btn,.una-pantalla header .seg button{min-height:calc(29*var(--u));font-size:calc(12.5*var(--u));padding:0 calc(9*var(--u));white-space:nowrap}
+.una-pantalla header .seg{flex-wrap:nowrap}
+.una-pantalla header .sub{font-size:calc(11*var(--u));white-space:nowrap}
+/* pie: el aviso de seguridad completo, siempre a la vista, y los botones de los textos largos */
+.una-pantalla footer.band{flex:none;display:flex;align-items:center;gap:calc(12*var(--u));padding-top:calc(4*var(--u));padding-bottom:calc(4*var(--u))}
+.una-pantalla footer>*{display:none}
+.una-pantalla footer .aviso-seg{display:block;flex:1;margin:0;max-width:none;padding:2px calc(9*var(--u));font-size:calc(11*var(--u));line-height:1.3}
+.una-pantalla .barra-notas{display:flex;gap:calc(6*var(--u));flex:none}
+.una-pantalla .barra-notas .btn{min-height:calc(28*var(--u));font-size:calc(12*var(--u));padding:0 calc(9*var(--u));white-space:nowrap}
+/* tres columnas */
+.una-pantalla #v-contraste{flex:1;min-height:0}
+.una-pantalla #v-contraste>:not(.stage),.una-pantalla #v-contraste .stage>div>.aviso-seg,.una-pantalla #paciente,.una-pantalla #protNota,.una-pantalla .cmp-nota,.una-pantalla #seqNote,.una-pantalla #trenNote{display:none}
+.una-pantalla #ventana #paciente,.una-pantalla #ventana #protNota,.una-pantalla #ventana #seqNote,.una-pantalla #ventana #trenNote{display:block}
+.una-pantalla #v-contraste .stage{height:100%;grid-template-columns:minmax(0,27.5fr) minmax(0,31fr) minmax(0,41.5fr);gap:calc(12*var(--u));align-items:stretch}
+.una-pantalla #v-contraste .stage:has(.comparar.doble){grid-template-columns:minmax(0,36fr) minmax(0,27fr) minmax(0,37fr)}
+.una-pantalla #v-contraste .stage>div{min-height:0;display:flex;flex-direction:column;gap:calc(8*var(--u));overflow-y:auto;scrollbar-width:thin}
+/* columna 1: imagen, avisos y explicación (el JS elige el tamaño más grande del texto que entra: data-texto -1 a 3; en 3 la parte de seguridad queda en «Notas») */
+.una-pantalla #cmpC:not(.doble) .img{width:min(100%,50vh);margin:0 auto}
+.una-pantalla #colImagen .txt-seg{display:none}
+.una-pantalla #colImagen[data-texto="0"] .txt-seg,.una-pantalla #colImagen[data-texto="1"] .txt-seg,.una-pantalla #colImagen[data-texto="2"] .txt-seg{display:inline}
+.una-pantalla #colImagen>*{flex:none}
+.una-pantalla #colImagen .cmp-botones{margin:0;gap:6px}
+.una-pantalla #colImagen .img .tag,.una-pantalla #colImagen .img .ax{font-size:calc(11.5*var(--u))}
+.una-pantalla #colImagen .btn,.una-pantalla #btnAvisoC{min-height:calc(26*var(--u));font-size:calc(12*var(--u));padding:0 calc(9*var(--u));align-self:flex-start}
+.una-pantalla #colImagen .note{margin:0;padding:calc(5*var(--u)) calc(10*var(--u));font-size:calc(12*var(--u));line-height:1.36}
+.una-pantalla #colImagen .aviso{margin:0;padding:calc(5*var(--u)) calc(10*var(--u));font-size:calc(12*var(--u));line-height:1.35}
+.una-pantalla #colImagen .aviso h3{font-size:calc(12.5*var(--u));margin:0 0 2px}
+.una-pantalla #colImagen .aviso ul{padding:0;list-style:none}
+.una-pantalla #colImagen .aviso li{font-size:0;margin:0}
+.una-pantalla #colImagen .aviso li b{font-size:calc(12*var(--u));font-weight:500}
+.una-pantalla #colImagen .aviso p{display:none}
+.una-pantalla #colImagen .uso-anat{margin:calc(6*var(--u)) 0 0;padding:calc(4*var(--u)) calc(9*var(--u));font-size:calc(12*var(--u));line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.una-pantalla #colImagen:has(#avisoC:not([hidden]),#segPasa:not([hidden]),#usoC:not([hidden])) #btnAvisoC{display:inline-flex;align-items:center;border-color:var(--warn)}
+/* columna 2: controles, señal y seguridad */
+.una-pantalla :is(#x,.view) .ctl{padding:calc(3.5*var(--u)) calc(13*var(--u))}
+.una-pantalla :is(#x,.view) .sub{font-size:calc(10.5*var(--u));margin:calc(4*var(--u)) 0 calc(2*var(--u))}
+.una-pantalla :is(#x,.view) .ctl .seg{gap:calc(4*var(--u));margin-bottom:calc(3*var(--u))}
+.una-pantalla :is(#x,.view) .ctl .seg button{min-height:calc(26*var(--u));font-size:calc(12*var(--u));padding:0 calc(8*var(--u));border-radius:8px}
+.una-pantalla #v-contraste #protServ button{font-size:calc(11.3*var(--u));padding:0 calc(6*var(--u))}
+.una-pantalla #protServBox{margin:0}
+.una-pantalla #protServBox:has(#protNota:not([hidden])) #btnProtNota,.una-pantalla:has(#ventana #protNota) #btnProtNota{display:inline-block;min-height:0;padding:1px 8px;margin-left:6px;font-size:calc(11*var(--u));text-transform:none;letter-spacing:0;color:var(--acc)}
+.una-pantalla :is(#x,.view) .equipo{font-size:calc(11.3*var(--u));line-height:1.3;margin:0}
+.una-pantalla :is(#x,.view) .row{min-height:calc(20.5*var(--u));grid-template-columns:calc(126*var(--u)) minmax(0,1fr) calc(56*var(--u))}
+.una-pantalla :is(#x,.view) .row label,.una-pantalla :is(#x,.view) .row output{font-size:calc(12.5*var(--u))}
+.una-pantalla :is(#x,.view) input[type=range]{height:calc(19*var(--u));margin:0}
+.una-pantalla #filaTren #barsBox{flex:.82}
+.una-pantalla #barsBox .sub{text-transform:none;letter-spacing:0;font-size:calc(11*var(--u));margin:calc(2*var(--u)) 0 calc(4*var(--u));white-space:nowrap}
+.una-pantalla #bars .b{font-size:calc(12*var(--u));margin:0;line-height:1.3;min-height:calc(17*var(--u));grid-template-columns:calc(108*var(--u)) minmax(0,1fr) 2.4em}
+.una-pantalla #bars .b i{height:calc(10*var(--u))}
+.una-pantalla #segFacts{margin:0;flex:none}
+.una-pantalla #segFacts div{padding:calc(4*var(--u)) calc(9*var(--u))}
+.una-pantalla #segFacts b{font-size:calc(17*var(--u))}
+.una-pantalla #segFacts span:not(.medidor){font-size:calc(10.6*var(--u));line-height:1.22;display:block}
+/* columna 3: diagrama, curvas y tren; se reparten el alto */
+.una-pantalla #colGraficos{grid-column:auto;overflow:hidden!important}
+.una-pantalla #colGraficos>div{margin:0;border:1px solid var(--line);border-radius:var(--r);padding:calc(7*var(--u)) calc(11*var(--u));min-height:0}
+.una-pantalla #diagBox{flex:1.75;display:flex;flex-direction:column}
+.una-pantalla #curvesBox{flex:1.15;gap:calc(12*var(--u))}
+.una-pantalla #curvesBox>div,.una-pantalla #trenBox{display:flex;flex-direction:column;min-height:0}
+.una-pantalla #filaTren{display:flex;gap:calc(12*var(--u));flex:1.05}
+.una-pantalla #trenBox{flex:1;margin:0}
+.una-pantalla #colGraficos h2{font-size:calc(13.5*var(--u));margin:0 0 3px;text-wrap:wrap}
+.una-pantalla #colGraficos .fig{flex:1;height:auto;min-height:0}
+.una-pantalla .diag-cab{margin:0;flex-wrap:nowrap}
+.una-pantalla #btnAnimar{min-height:calc(24*var(--u));font-size:calc(12*var(--u));padding:0 calc(9*var(--u))}
+/* mientras se anima la secuencia, la explicación del bloque no achica el diagrama: la fila del tren de ecos deja su lugar */
+.una-pantalla #seqPaso{margin:4px 0 0;min-height:0;height:calc(58*var(--u));font-size:calc(12.5*var(--u));line-height:1.4;max-width:none;padding:4px 10px;overflow-y:auto}
+.una-pantalla #diagBox:has(#seqPaso:not([hidden]))~#filaTren{display:none}
+.una-pantalla .stage:has(.comparar.doble) #barsBox .sub{white-space:normal}
+.una-pantalla .stage:has(.comparar.doble) #bars .b{grid-template-columns:calc(100*var(--u)) minmax(0,1fr) 2em;gap:6px}
+/* con un ejercicio o un desafío en curso: se reserva el alto real de su barra (lo mide el JS) y, si no alcanza, cada columna se desliza sola */
+body.una-pantalla.ev-desafio{padding-bottom:var(--banda,110px)}
+body.una-pantalla.ev-desafio #colGraficos{overflow-y:auto!important}
+body.una-pantalla.ev-desafio #diagBox{min-height:190px}
+body.una-pantalla.ev-desafio #curvesBox,body.una-pantalla.ev-desafio #filaTren>div{min-height:135px}
+body.una-pantalla.ev-desafio #filaTren{min-height:135px}
+/* las columnas llegan hasta abajo: los renglones se reparten el alto que sobra (pedido de Roman, 31/12/2026) */
+.una-pantalla #colImagen #nullInfo{flex:1 0 auto}
+.una-pantalla #colImagen[data-texto="0"] #nullInfo{font-size:calc(14.2*var(--u));line-height:1.45}
+.una-pantalla #colImagen[data-texto="1"] #nullInfo{font-size:calc(13*var(--u));line-height:1.4}
+.una-pantalla :is(#x,.view) .stage>div>.ctl:not(#paciente){flex:1 0 auto;display:flex;flex-direction:column;justify-content:space-between}
+.una-pantalla :is(#x,.view) .ctl .row{flex:1 0 auto;max-height:calc(36*var(--u))}
+.una-pantalla .ctl #barsBox{flex:1.2 0 auto;display:flex;flex-direction:column;max-height:calc(170*var(--u))}
+.una-pantalla .ctl #bars .b{min-height:calc(15.5*var(--u))}
+.una-pantalla .ctl #bars{flex:1;display:flex;flex-direction:column;justify-content:space-evenly}
+.una-pantalla #segFacts .medidor{margin:calc(3*var(--u)) 0}
+.una-pantalla :is(#x,.view) .row label{line-height:1.2}
+.una-pantalla #colImagen[data-texto="-1"] .txt-seg{display:inline}
+.una-pantalla #colImagen[data-texto="-1"] #nullInfo{font-size:calc(16.5*var(--u));line-height:1.5}
+/* sin tren de ecos (Principiante o factor turbo 1), las curvas ocupan su lugar */
+.una-pantalla.modo-principiante #filaTren:not(:has(#barsBox)),.una-pantalla #filaTren:has(#trenBox[style*="none"]):not(:has(#barsBox)){display:none}
+
+/* ===== Paso 56 (31/12/2026): las demás pestañas en una pantalla =====
+   .ajusta: el JS busca la letra más grande que entra (--t). .ajusta-zoom: achica o agranda el bloque entero (--z). */
+.una-pantalla .view.on{flex:1;min-height:0;overflow:hidden}
+.una-pantalla .view>.note.prin,.una-pantalla .view>.note.warn,.una-pantalla .view>.g-refs,.una-pantalla #tReal,.una-pantalla footer [hidden]{display:none}
+.una-pantalla #ventana .note,.una-pantalla #ventana #tReal,.una-pantalla #ventana .g-refs{display:block}
+#ventana.ancha{width:min(1200px,94vw)}
+#btnBase{display:none}
+.una-pantalla #anatNota{font-size:calc(11.5*var(--u));white-space:nowrap}
+.ajusta-zoom{zoom:var(--z,1)}
+body:not(.una-pantalla) .ajusta-zoom{zoom:1}
+.col-txt{display:none}
+.una-pantalla .col-txt{display:flex}
+/* imagen de base (2, 3 y 4): un renglón; el texto completo se abre con «Leer todo» */
+.una-pantalla #fuente{flex:none;display:flex;align-items:center;gap:calc(10*var(--u));padding-top:calc(5*var(--u));padding-bottom:calc(5*var(--u))}
+.una-pantalla #fuente .fuente-fila{flex:none;flex-wrap:nowrap;gap:calc(8*var(--u))}
+.una-pantalla #fuente .btn,.una-pantalla #fuente .seg button{min-height:calc(26*var(--u));font-size:calc(12*var(--u));padding:0 calc(9*var(--u));white-space:nowrap}
+.una-pantalla #fuente .seg{flex-wrap:nowrap}
+.una-pantalla #fuente .sub{font-size:calc(11*var(--u));white-space:nowrap}
+.una-pantalla #fuente .row{flex:0 1 calc(300*var(--u));min-height:0;font-size:calc(12*var(--u));grid-template-columns:auto minmax(60px,1fr) auto}
+.una-pantalla #fuente>.note{order:1;flex:1.7 1 0;margin:0;padding:calc(3*var(--u)) calc(9*var(--u));font-size:calc(12*var(--u));line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.una-pantalla #fuente>#fNota{display:none}
+.una-pantalla #btnBase{display:block;order:2;flex:none}
+/* textos y recuadros */
+.una-pantalla .view:not(#v-contraste) .note{margin:0;max-width:none;font-size:calc(12.6*var(--u)*var(--t,1));line-height:1.45;padding:calc(6*var(--u)) calc(12*var(--u))}
+.una-pantalla .view .facts{flex:none;margin:0}
+.una-pantalla .view .facts div{padding:calc(5*var(--u)) calc(9*var(--u))}
+.una-pantalla .view .facts b{font-size:calc(17*var(--u))}
+.una-pantalla .view .facts b small,.una-pantalla .view .facts b sup{font-size:calc(11*var(--u))}
+.una-pantalla .view .facts span:not(.medidor){font-size:calc(11*var(--u));line-height:1.25;display:block}
+.una-pantalla .view h2{font-size:calc(15*var(--u));margin:0 0 calc(5*var(--u))}
+/* imagen | controles | explicación. La columna de la imagen mide justo lo que mide la imagen a todo el alto */
+.una-pantalla .view.on:has(>.stage):not(#v-contraste){container-type:size}
+.una-pantalla .view:not(#v-contraste)>.stage{height:100%;grid-template-columns:min(42cqw,100cqh - calc(84*var(--u))) minmax(0,46fr) minmax(0,54fr);gap:calc(12*var(--u));align-items:stretch}
+.una-pantalla .view:not(#v-contraste)>.stage>div{min-height:0;display:flex;flex-direction:column;gap:calc(8*var(--u));overflow-y:auto;scrollbar-width:thin}
+.una-pantalla .col-img{container-type:size;overflow:hidden!important;justify-content:space-between}
+.una-pantalla .col-img .img{width:min(100cqw,(100cqh - var(--resto,calc(84*var(--u))))*var(--asp,1));margin:auto!important}
+.una-pantalla .img .tag,.una-pantalla .img .ax,.una-pantalla .quad span{font-size:calc(12*var(--u))}
+.una-pantalla .view .col-img .uso-anat{margin:calc(6*var(--u)) 0 0;padding:calc(4*var(--u)) calc(9*var(--u));font-size:calc(12*var(--u));line-height:1.35}
+.una-pantalla .col-txt .note{flex:1 0 auto}
+.una-pantalla .view #tCtl,.una-pantalla .view #aCtl{flex:1 0 auto;display:flex;flex-direction:column;justify-content:space-between}
+/* 0 */
+.una-pantalla #v-fundamentos .col-txt>div{margin:0!important;flex:1 1 45%;min-height:calc(275*var(--u));display:flex;flex-direction:column}
+.una-pantalla #v-fundamentos #fGraf{flex:1;height:auto;min-height:0}
+.una-pantalla #v-fundamentos #fTexto{flex:0 0 auto}
+.una-pantalla #fMarcoNota{margin-top:calc(8*var(--u))!important;flex:none}
+/* 3 */
+.una-pantalla #v-espacio-k.on{container-type:size;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:calc(8*var(--u)) calc(12*var(--u))}
+.una-pantalla #v-espacio-k .pair{--s:min(37.5cqw,100cqh - calc(106*var(--u)));margin:0;display:grid;grid-template-columns:var(--s) var(--s);gap:calc(12*var(--u))}
+.una-pantalla #v-espacio-k .pair .img{margin:0}
+.una-pantalla .k-ctl{grid-area:1/2/3/3;margin:0!important;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:calc(10*var(--u))}
+.una-pantalla #v-espacio-k .k-ctl .seg{display:grid;margin:0!important}
+.una-pantalla #v-espacio-k .k-ctl .seg button{min-height:calc(30*var(--u));font-size:calc(12.5*var(--u))}
+.una-pantalla #v-espacio-k .k-ctl #kModes{flex:1 0 auto;max-height:calc(400*var(--u))}
+.una-pantalla #v-espacio-k .k-ctl .row{flex:none;max-height:none;grid-template-columns:minmax(0,1fr) auto;padding:calc(6*var(--u)) 0}
+.una-pantalla #v-espacio-k .k-ctl .row input{grid-row:2;grid-column:1/-1}
+.una-pantalla #v-espacio-k #kNote{grid-area:2/1;contain:inline-size;overflow-y:auto}
+/* 4 */
+.una-pantalla #v-artefactos.view>.stage{grid-template-columns:min(52cqw,100cqh - calc(84*var(--u))) minmax(0,1fr)}
+.una-pantalla #v-artefactos .stage>div:last-child .note{flex:1 0 auto}
+.una-pantalla #v-artefactos .stage>div>.ctl{flex:none!important}.una-pantalla .view#v-artefactos #aCtl{flex:none}
+/* 5 */
+.una-pantalla #v-tecnicas .img{margin-bottom:0}
+.una-pantalla #v-tecnicas .img .tag{top:8px;bottom:auto;left:10px;color:#cfd6de;text-shadow:0 1px 2px #000}
+.una-pantalla #v-tecnicas .col-txt>div{margin:0!important;order:2;flex:1 1 40%;min-height:calc(140*var(--u));display:flex;flex-direction:column}
+.una-pantalla #v-tecnicas .col-txt .note{flex:0 0 auto}
+.una-pantalla #v-tecnicas #fTec{flex:1;min-height:0;height:auto}
+/* 6 */
+.una-pantalla #v-guia .guia{height:100%;align-items:stretch;gap:calc(14*var(--u));grid-template-columns:minmax(0,27fr) minmax(0,73fr)}
+.una-pantalla #guiaLista{display:flex;flex-direction:column;justify-content:space-evenly}
+.una-pantalla #guiaLista .seg button{min-height:calc(38*var(--u))!important;font-size:calc(14*var(--u))!important;padding:0 calc(13*var(--u))!important}
+.una-pantalla #guiaFicha{overflow-y:auto;display:flex;flex-direction:column;justify-content:space-between;padding:calc(12*var(--u)) calc(20*var(--u))!important;font-size:calc(14*var(--u)*var(--t,1))}
+.una-pantalla #guiaFicha .g-fila{margin:0;max-width:none;line-height:1.5}
+.una-pantalla #guiaFicha h2{font-size:1.4em}
+.una-pantalla .g-refs{margin-top:calc(6*var(--u));font-size:calc(12*var(--u))}
+.una-pantalla .g-ver{margin-top:0;padding-top:calc(8*var(--u))}
+/* 7 */
+.una-pantalla #v-consola.on{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:calc(12*var(--u))}
+.una-pantalla #v-consola .consola{display:contents}
+.una-pantalla #csConsola{grid-row:1/-1;min-height:0;display:flex;flex-direction:column;overflow-y:auto}
+.una-pantalla #csConsola>*{flex:none}
+.una-pantalla .cs-titulo{padding:5px 14px}.una-pantalla .cs-barra{padding:2px 14px}.una-pantalla .cs-tabs button{padding:6px 12px}.una-pantalla .cs-subs button{padding:4px 14px}
+.una-pantalla .cs-campo{padding:1px 6px}.una-pantalla .cs-col{gap:2px}
+.una-pantalla .cs-resultado{padding:7px 14px 2px}.una-pantalla .cs-res{padding:4px 10px}.una-pantalla .cs-aviso,.una-pantalla .cs-nota{margin-top:6px}
+.una-pantalla .cs-pie{padding:4px 14px 7px}.una-pantalla .cs-pie button{padding:3px 12px}
+.una-pantalla #csFicha h2{font-size:1.3em}
+.una-pantalla #csConsola .cs-campos{flex:1 0 auto;min-height:0;padding:6px 14px;align-content:stretch}
+.una-pantalla #csConsola .cs-col{justify-content:space-evenly}
+.una-pantalla #csFicha{min-height:0;overflow-y:auto;font-size:calc(15*var(--u)*var(--t,1));padding:calc(12*var(--u)) calc(16*var(--u))!important}
+/* 8 */
+.una-pantalla #v-planificador.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.62fr);grid-template-rows:auto minmax(0,1fr);gap:calc(12*var(--u))}
+.una-pantalla #v-planificador .pl-cuerpo{display:contents}
+.una-pantalla .pl-vistas{grid-area:1/1/2/3;align-items:start}
+.una-pantalla .pl-panel{grid-area:1/3/3/4;min-height:0;overflow-y:auto;display:flex;flex-direction:column;justify-content:space-between}
+.una-pantalla #v-planificador>.note:not(.prin){display:block;overflow-y:auto}
+.una-pantalla #v-planificador .pl-panel p,.una-pantalla #plRes{font-size:calc(13.5*var(--u))}
+.una-pantalla #plRes{margin:0;padding-top:calc(6*var(--u))}
+.una-pantalla .pl-panel>.seg button{flex:1 0 auto}
+/* 9 */
+.una-pantalla #v-evaluacion>div:not([hidden]){height:100%}
+.una-pantalla #evInicio:not([hidden]){display:grid;grid-template-columns:minmax(0,27fr) minmax(0,73fr);gap:calc(16*var(--u))}
+.una-pantalla .ev-col{min-height:0;display:flex;flex-direction:column;gap:calc(8*var(--u));overflow-y:auto}
+.una-pantalla .ev-col h2{margin:0!important;font-size:calc(19*var(--u))}
+.una-pantalla .ev-col #evIntro{flex:1 0 auto}
+.una-pantalla .ej-lista:not([hidden]){flex:1;min-height:0;margin:0;overflow-y:auto;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(min-content,1fr)}
+.una-pantalla .ej-item:nth-child(-n+2){grid-column:span 2}
+.una-pantalla #ejFicha:not([hidden]){flex:1;min-height:0;max-width:none;overflow-y:auto}
+.una-pantalla #evPregunta:not([hidden]){display:flex;flex-direction:column}
+.una-pantalla .ev-cabeza{max-width:none}
+.una-pantalla #evCuerpo{flex:1;min-height:0;max-width:none;overflow-y:auto}
+.una-pantalla #evFin{overflow-y:auto}
+.una-pantalla #fuente>#fEstado{flex-grow:1}
+/* controles: crecen hasta llenar su columna (zoom del JS) */
+.una-pantalla .view:not(#v-contraste)>.stage>div>.ctl.ajusta-zoom{flex:1 1 0!important;min-height:0;overflow-y:auto}
+/* con la letra grande, el control va debajo de su nombre, a todo el ancho */
+.una-pantalla :is(#v-fundamentos,#v-tecnicas,#v-planificador) .ctl .row{grid-template-columns:minmax(0,1fr) auto;gap:0 8px;align-content:center;max-height:calc(56*var(--u))}
+.una-pantalla :is(#v-fundamentos,#v-tecnicas,#v-planificador) .ctl .row input{grid-row:2;grid-column:1/-1;width:100%}
+.una-pantalla :is(#v-fundamentos,#v-tecnicas,#v-planificador) .ctl .row output{width:auto;white-space:nowrap}
+.una-pantalla #v-artefactos :is(.seg button,.row label,.row output){font-size:calc(14*var(--u))!important}
+.una-pantalla #v-artefactos .ctl{padding:calc(9*var(--u)) calc(13*var(--u))}
+.una-pantalla #v-artefactos .ctl .seg button{min-height:calc(31*var(--u))}
+.una-pantalla #v-artefactos #aCtl{gap:calc(6*var(--u))}
+.una-pantalla #v-parametros .row{grid-template-columns:calc(118*var(--u)) minmax(0,1fr) calc(74*var(--u))}
+.una-pantalla #guiaLista{overflow-y:auto;min-height:0}
+/* preguntas con imagen: la imagen a la izquierda y las opciones a la derecha */
+.una-pantalla #evCuerpo:has(#evImgs){container-type:size;display:grid;grid-template-columns:minmax(0,42fr) minmax(0,58fr);gap:0 20px;align-content:start}
+.una-pantalla #evCuerpo:has(#evImgs)>*{grid-column:2}
+.una-pantalla #evCuerpo>#evImgs{grid-column:1;grid-row:1/20;margin:4px 0;align-content:start;justify-content:center}
+.una-pantalla #evCuerpo>#evImgs figure{flex:0 0 min(100%,100cqh - 30px)}
+.una-pantalla #evCuerpo>#evImgs figure:not(:only-child){flex-basis:calc(50% - 6px)}
+.una-pantalla #evCuerpo:has(#evImgs) .ev-opc{grid-template-columns:1fr 1fr}
+/* la corrección es una lista larga: se desliza sola, en dos columnas */
+.una-pantalla #evFin:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:12px 28px;align-content:start}
+.una-pantalla #evFin>*{grid-column:1/-1;margin:0}.una-pantalla #evFin .ev-res{grid-column:auto;max-width:none}
