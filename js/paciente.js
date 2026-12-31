@@ -19,7 +19,7 @@
   $("#pacTexto").innerHTML = `
     <h3>¿Qué es el SAR?</h3>
     <figure class="sar-fig">
-      <canvas id="sarFig" width="720" height="840" role="img" aria-label="Silueta de una persona que toma color naranja mientras le llegan las ondas de radiofrecuencia"></canvas>
+      <canvas id="sarFig" width="720" height="840" role="img" aria-label="Una persona de pie que toma color naranja mientras le llegan las ondas de radiofrecuencia"></canvas>
       <figcaption>
         <p><b>El pulso de RF deja un poco de calor.</b> Las ondas llegan al cuerpo, el tejido absorbe parte de la energía y se calienta.</p>
         <p class="mute"><b>Dibujo ilustrativo.</b> El color no mide el SAR ni la temperatura, no muestra qué zona se calienta más y no cambia con los datos que cargues.</p>
@@ -47,7 +47,7 @@
     </ul>
     <ol class="refs-pac">${Object.keys(N).map((k) => `<li>${F[k]}</li>`).join("")}</ol>`;
 
-  /* Silueta ilustrativa (la misma de la escena 8 de animacion.html). No usa ningún valor del simulador.
+  /* Persona ilustrativa (la misma de la escena 11 de animacion.html, js/persona-sar.js). No usa ningún valor del simulador.
      Se mueve solo mientras se ve; con «reducir movimiento» queda fija. */
   {
     const cv = $("#sarFig"), g = cv.getContext("2d"), CICLO = 8, FIJO = 4.2; // segundos
@@ -62,12 +62,7 @@
         g.strokeStyle = `rgba(56,201,176,${(r / 75) * k})`;
         for (const a of [0, Math.PI]) { g.beginPath(); g.arc(0, -50, 148 - r, a - 0.6, a + 0.6); g.stroke(); }
       }
-      g.shadowColor = `rgba(255,120,40,${calor})`; g.shadowBlur = 60 * k;
-      g.fillStyle = `rgb(${227 + 28 * calor},${178 - 60 * calor},${148 - 80 * calor})`;
-      g.beginPath(); g.arc(0, -150, 26, 0, 7); g.closePath();
-      g.roundRect(-34, -118, 68, 120, 18);
-      g.rect(-58, -110, 20, 100); g.rect(38, -110, 20, 100); g.rect(-30, 0, 24, 120); g.rect(6, 0, 24, 120);
-      g.fill(); g.shadowBlur = 0;
+      RM.personaSAR(g, 0, 0, 1, calor, 60 * k);
     };
     const quieto = matchMedia("(prefers-reduced-motion: reduce)");
     let id = null, seg = FIJO, ult = 0, visible = false;
@@ -79,6 +74,7 @@
     new IntersectionObserver((e) => { visible = e[e.length - 1].isIntersecting; revisar(); }).observe(cv);
     quieto.addEventListener("change", revisar);
     dibujar(FIJO);
+    RM.IMG_PERSONA.addEventListener("load", () => { if (!id) dibujar(FIJO); });
   }
 
   const actualizar = () => {
