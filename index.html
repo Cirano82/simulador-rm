@@ -44,8 +44,9 @@
     <a href="#artefactos">4 · Artefactos</a>
     <a href="#tecnicas">5 · Técnicas</a>
     <a href="#guia">6 · Guía de secuencias</a>
-    <a href="#planificador">7 · Planificador</a>
-    <a href="#evaluacion">8 · Evaluación</a>
+    <a href="#consola">7 · Consola</a>
+    <a href="#planificador">8 · Planificador</a>
+    <a href="#evaluacion">9 · Evaluación</a>
   </nav>
 </header>
 
@@ -157,7 +158,7 @@
     <div class="fig" id="fTren"><svg></svg><div class="tip"></div></div>
     <p class="note" id="trenNote"></p>
   </div>
-  <p class="note warn">Simplificaciones de esta pestaña: el TSE y el GRE se calculan con EPG (grafos de pulsos extendidos) suponiendo un perfil de corte ideal; en el equipo real el ángulo de refoco efectivo es menor en los bordes del corte, así que los ecos estimulados pesan más que acá. No se simulan difusión, flujo ni la recuperación T1 durante el tren. El mapa de inhomogeneidad del bSSFP es inventado. Las ponderaciones típicas son ilustrativas.</p>
+  <p class="note warn">Simplificaciones de esta pestaña: el TSE y el GRE se calculan con EPG (grafos de pulsos extendidos) suponiendo un perfil de corte ideal; en el equipo real el ángulo de refoco efectivo es menor en los bordes del corte, así que los ecos estimulados pesan más que acá. No se simulan difusión, flujo ni la recuperación T1 durante el tren. El mapa de inhomogeneidad del bSSFP es inventado. Las ponderaciones típicas son ilustrativas; los botones de «Protocolos del servicio» usan los valores de la exportación de protocolos del Free.Star del servicio (0,55 T), con lo que el simulador no reproduce aclarado al elegirlos.</p>
   <p class="note" id="campoNota"></p>
 </section>
 
@@ -297,6 +298,26 @@
   <p class="note warn">Resumen para orientarse, no un protocolo: qué secuencias se hacen en cada estudio lo decide el protocolo del servicio. Cada frase lleva su referencia; «física de la secuencia» marca las explicaciones de definición, que no llevan cita.</p>
 </section>
 
+<!-- ===== 7 CONSOLA (js/vista-consola.js; textos en CONSOLA.md) ===== -->
+<section class="view band" id="v-consola">
+  <p class="note prin"><b>Para empezar:</b> así se ven los parámetros en la consola del equipo del servicio. Elegí el protocolo arriba, recorré las pestañas y tocá cualquier parámetro para ver para qué sirve. Los que tienen flechas se pueden cambiar: mirá abajo qué pasa con el tiempo y la SNR.</p>
+  <p class="note g-examen">La consola no está disponible durante el examen.</p>
+  <div class="consola">
+    <div class="cs-pantalla" id="csConsola">
+      <div class="cs-titulo"><span class="mute">Protocolo del servicio (0,55 T):</span><div class="cs-proto" id="csProto"></div></div>
+      <div class="cs-barra" id="csBarra"></div>
+      <div class="cs-tabs" id="csTabs"></div>
+      <div class="cs-tabs cs-subs" id="csSubs"></div>
+      <div class="cs-campos" id="csCampos"></div>
+      <div class="cs-resultado" id="csResultado" aria-live="polite"></div>
+      <div class="cs-pie"><button id="csVolver" data-ayuda="Vuelve todos los valores de este protocolo a los del servicio.">Volver al protocolo original</button></div>
+    </div>
+    <div class="ctl g-ficha" id="csFicha"></div>
+  </div>
+  <p class="note avz cs-practica"><b>Para practicar:</b> llevá el t2_tse_sag de columna lumbar de 2:22 a menos de 2:00 sin perder más del 10 % de SNR, con el mismo TR, el mismo factor turbo y sin ningún aviso.</p>
+  <p class="note warn">Los valores de partida son los de tres protocolos del servicio. Los campos con flechas se pueden cambiar y los demás son solo para mirar. El tiempo y la SNR son una estimación relativa al protocolo original, y los rangos son del simulador, no del equipo. Nada de lo que cambies acá modifica las otras pestañas ni se guarda. Las pestañas en gris todavía no están; en el de columna lumbar son más, porque se fotografiaron menos tarjetas. Lo que hace cada parámetro sale de los manuales del equipo y de artículos publicados; «física de la secuencia» marca las explicaciones de definición, que no llevan cita.</p>
+</section>
+
 <!-- ===== 8 PLANIFICADOR (js/vista-planificador.js; criterios en PLANIFICADOR.md) ===== -->
 <section class="view band" id="v-planificador">
   <p class="note prin"><b>Para empezar:</b> elegí la serie, arrastrá el bloque azul sobre el localizador para ubicarlo y girálo con el punto amarillo. Ajustá la cantidad de cortes hasta cubrir todo el cerebro y tocá «Comprobar».</p>
@@ -402,12 +423,14 @@
 <script src="js/vista-fundamentos.js"></script>
 <script src="js/vista-contraste.js"></script>
 <script src="js/vista-parametros.js"></script>
+<script src="js/protocolos-servicio.js"></script>
 <script src="js/vista-espacio-k.js"></script>
 <script src="js/vista-artefactos.js"></script>
 <script src="js/colangio.js"></script>
 <script src="js/respiracion.js"></script>
 <script src="js/vista-tecnicas.js"></script>
 <script src="js/vista-guia.js"></script>
+<script src="js/vista-consola.js"></script>
 <script src="js/fantoma-volumen.js"></script>
 <script src="js/vista-planificador.js"></script>
 <script src="js/casos-reales.js"></script>

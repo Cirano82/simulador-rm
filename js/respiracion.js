@@ -1,10 +1,12 @@
-/* respiracion.js — control respiratorio de la colangio 3D (paso 27).
+/* respiracion.js — control respiratorio de la colangio 3D (paso 27, pedido de Roman con fotos de la consola del servicio).
    Nombres de la guía de referencia syngo MR XA80 (4.14.104-4.14.108): "Control respiratorio" (Des. / Apnea / Disparo),
    "Ventana de aceptac. ±", "Posición de aceptación"; navegador 2D PACE (glosario). En la consola: Trig. period, Accept pos.
    - Curva del diafragma: modelo de Lujan y col. (Med Phys 1999): z(t) = z_esp − A·cos^(2n)(π t / τ), con n = 1.
      z = 0 es el fin de la espiración (arriba, como en la consola); la inspiración baja la curva.
    - Disparo: después de ≈ 5 ciclos de aprendizaje (guía XA80), un bloque de datos por respiración cuando el diafragma
      entra en la ventana de aceptación al final de la espiración. Si una respiración no llega a la ventana, no dispara.
+   - Del protocolo del servicio t2_tse3d_cor_p3_trig: ventana de adquisición 1500 ms, tren de ecos 700 ms,
+     Ventana de aceptac. 2,0. Disparos necesarios: 40 (consola del servicio: "Scan 25/40").
    - Valores de ejemplo: el alumno los cambia.
    - La irregularidad (variación de período, amplitud y nivel de espiración entre respiraciones) es didáctica, sin fuente.
    - Artefacto: cada bloque de datos (disparo) llena líneas de fase intercaladas con el diafragma en otra posición

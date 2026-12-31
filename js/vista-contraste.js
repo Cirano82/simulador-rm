@@ -244,5 +244,5 @@
   }
 
   RM.vistas.contraste = { iniciar: syncC, mostrar: syncC, modo, campo };
-  RM.contraste = { soltarPreset: () => { preset = null; } };
+  RM.contraste = { soltarPreset: () => { preset = null; } }; // los protocolos del servicio (protocolos-servicio.js) no son un preset de esta lista
 })();

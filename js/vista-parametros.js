@@ -3,20 +3,21 @@
    Tiempo = TR × NEX × concatenaciones × trenes por corte (18/12/2026, paso 39)
      trenes = líneas medidas ÷ ETL, redondeado para arriba
      líneas medidas = matriz de fase × (1 + sobremuestreo); con iPAT R: (líneas − 32) ÷ R + 32 (32 líneas de referencia)
-   Calibrado contra los tiempos que da el equipo en 139 protocolos TSE 2D de un equipo de 0,55 T:
+   Calibrado contra los tiempos que da el equipo en 139 protocolos TSE 2D del Free.Star del servicio (FUENTES.md, ref. 34):
    mediana del error 3 %, 123 de 139 dentro del 10 %. No incluye Fourier parcial, FOV de fase rectangular ni preparación.
    SNR: el sobremuestreo suma líneas (× √(1 + sobremuestreo)); el iPAT las saca (÷ √R) y además pierde por el factor g
    de la bobina, que acá no se simula (refs. 41 y 42 de FUENTES.md).
    Cortes por TR (30/12/2026, paso 43; solo spin eco y TSE): cada corte ocupa ≈ tren de ecos (ETL × ESP, o el TE si no hay tren)
      + 15 ms de pulsos y gradientes (el mismo tiempo por corte que usa el SAR en fisica.js). Los 15 ms son una ESTIMACIÓN,
-     no un dato de Siemens. Si los cortes de cada concatenación no entran en el TR, se avisa (el equipo no deja medir así).
+     no un dato de Siemens: con el t2_tse_sag lumbar del servicio (TR 3930, 15 cortes, turbo 17, ESP 13,8 ms) no pueden
+     pasar de ≈ 27 ms. Si los cortes de cada concatenación no entran en el TR, se avisa (el equipo no deja medir así).
    La resolución se simula recortando el espacio k y la SNR agregando ruido complejo. */
 "use strict";
 (() => {
   const { $, N, PX, C, NOISE, nf, getK, fromK, draw } = RM;
 
   const REF = { FOV: 230, Nx: 256, Ny: 256, Th: 5, NEX: 2, BW: 150, OS: 0, R: 1, Conc: 1, Cortes: 20 }; // protocolo de referencia (100 % de SNR)
-  const REF_LIN = 32; // líneas de referencia del iPAT: las que usan la mayoría de los protocolos revisados
+  const REF_LIN = 32; // líneas de referencia del iPAT: las que usan la mayoría de los protocolos del servicio (ref. 34)
   const REF_ETL = 16;
   const T_PULSOS = 15; // ms por corte para pulsos y gradientes fuera del tren: ESTIMADO (ver arriba), no es dato de Siemens
   const P = RM.P = { ...REF }; // compartido: la pestaña 1 lo usa para estimar el PNS y para los avisos de lectura
@@ -75,7 +76,7 @@
     else if (RM.modo !== "principiante" && tse && etl > 1) notes.push(`Con ETL ${etl} el tiempo baja ${etl} veces, pero el tren dura ${nf(0).format(RM.durTren())} ms: si es largo frente al T2, la imagen se borronea (comparalo en la pestaña 1).`);
     if (RM.modo !== "principiante") {
       const tr = nf(0).format(RM.trActual()), nC = P.Conc > 1 ? ` × ${P.Conc} concatenaciones` : "";
-      notes.push(`Tiempo = TR (${tr} ms) × NEX (${P.NEX})${nC} × ${trenes} ${etl > 1 ? "trenes de ecos" : "líneas"} por corte. Se miden ${nf(0).format(medidas)} líneas de fase${P.OS ? ` (con ${P.OS} % de sobremuestreo)` : ""}${P.R > 1 ? `, con iPAT × ${P.R} y ${REF_LIN} líneas de referencia` : ""}${etl > 1 ? `, ${etl} por tren` : ""}. Comparada con los protocolos de un equipo de 0,55 T, esta cuenta da casi siempre el tiempo real con menos de 10 % de diferencia; no incluye Fourier parcial ni FOV de fase rectangular.`);
+      notes.push(`Tiempo = TR (${tr} ms) × NEX (${P.NEX})${nC} × ${trenes} ${etl > 1 ? "trenes de ecos" : "líneas"} por corte. Se miden ${nf(0).format(medidas)} líneas de fase${P.OS ? ` (con ${P.OS} % de sobremuestreo)` : ""}${P.R > 1 ? `, con iPAT × ${P.R} y ${REF_LIN} líneas de referencia` : ""}${etl > 1 ? `, ${etl} por tren` : ""}. Con los protocolos del equipo del servicio, esta cuenta da casi siempre el tiempo de la consola con menos de 10 % de diferencia; no incluye Fourier parcial ni FOV de fase rectangular.`);
       if (tse && !RM.esReal()) {
         const tc = nf(0).format(tCorte), tren = etl > 1 ? `tren de ${etl} ecos × ${nf(1).format(RM.C.ESP)} ms` : `TE de ${nf(0).format(RM.C.TE)} ms`;
         if (noEntran) notes.push(`<b>No entran los cortes:</b> cada corte ocupa ≈ ${tc} ms (${tren} + ${T_PULSOS} ms de pulsos y gradientes, estimado) y en un TR de ${tr} ms entran ${porTR}. Pedís ${porConc} por ${P.Conc > 1 ? "concatenación" : "TR"}. El equipo no deja medir así: subí el TR a ${nf(0).format(Math.ceil(trMin / 10) * 10)} ms o más (cambia el contraste), bajá a ${porTR * P.Conc} cortes o usá ${concMin} concatenaciones (el tiempo se multiplica).`);

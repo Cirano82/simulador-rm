@@ -2,7 +2,7 @@
 "use strict";
 (() => {
   const { $ } = RM;
-  const ROUTES = ["fundamentos", "contraste", "parametros", "espacio-k", "artefactos", "tecnicas", "guia", "planificador", "evaluacion"];
+  const ROUTES = ["fundamentos", "contraste", "parametros", "espacio-k", "artefactos", "tecnicas", "guia", "consola", "planificador", "evaluacion"];
   const CLAVE = "simuladorRM.modo"; // el navegador recuerda solo el modo elegido, nada más
   const NOMBRE = { principiante: "Principiante", avanzado: "Avanzado" };
 
