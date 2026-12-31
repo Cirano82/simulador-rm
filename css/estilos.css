@@ -182,9 +182,9 @@ nav a[aria-current=page]{box-shadow:0 4px 16px rgba(76,194,255,.3)}
 header .tit>h1::before{animation:rm-pulso 2.6s ease-in-out infinite}
 @keyframes rm-pulso{50%{box-shadow:0 0 4px var(--acc);opacity:.6}}
 /* íconos (dibujados acá, sin librerías): se pintan con el color del texto */
-nav a::before,#btnModo::before,#fBtn::before,#evEmpezar::before,#evEntregar::before,.opcion b::before{content:"";display:inline-block;flex:none;width:18px;height:18px;margin-right:8px;vertical-align:-3px;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
+nav a::before,#btnModo::before,#btnAnimaciones::before,#fBtn::before,#evEmpezar::before,#evEntregar::before,.opcion b::before{content:"";display:inline-block;flex:none;width:18px;height:18px;margin-right:8px;vertical-align:-3px;background:currentColor;-webkit-mask:var(--ico) center/contain no-repeat;mask:var(--ico) center/contain no-repeat}
 .opcion b::before{width:24px;height:24px;margin-right:10px;vertical-align:-4px;color:var(--acc)}
-nav a,#btnModo,#fBtn,#evEmpezar,#evEntregar{display:inline-flex;align-items:center}
+nav a,#btnModo,#btnAnimaciones,#fBtn,#evEmpezar,#evEntregar{display:inline-flex;align-items:center}
 nav a[href="#fundamentos"]{--ico:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 21V5M8 9l4-4 4 4%22/%3E%3Cellipse cx=%2212%22 cy=%2217%22 rx=%229%22 ry=%223.5%22/%3E%3C/svg%3E')}
 nav a[href="#contraste"]{--ico:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%229%22/%3E%3Cpath d=%22M12 3a9 9 0 0 1 0 18z%22 fill=%22black%22/%3E%3C/svg%3E')}
 nav a[href="#parametros"]{--ico:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0%22/%3E%3Ccircle cx=%2216%22 cy=%226%22 r=%222%22/%3E%3Ccircle cx=%2210%22 cy=%2212%22 r=%222%22/%3E%3Ccircle cx=%2218%22 cy=%2218%22 r=%222%22/%3E%3C/svg%3E')}
@@ -435,3 +435,12 @@ nav a[href="#planificador"]{--ico:url('data:image/svg+xml,%3Csvg xmlns=%22http:/
 .pl-lista{list-style:none;padding:0;margin:6px 0;display:flex;flex-direction:column;gap:6px}
 #v-planificador .g-refs ol{padding-left:22px}
 body.modo-examen #plMostrar{display:none}
+
+/* Animaciones encima del simulador (js/animaciones.js; 31/12/2026) */
+#btnAnimaciones{--ico:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M7 4l13 8-13 8z%22/%3E%3C/svg%3E')}
+body.ev-desafio #btnAnimaciones,body.modo-examen #btnAnimaciones{display:none}
+body.con-animacion{overflow:hidden}
+#animCapa{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;background:#0b0e12}
+#animCapa[hidden]{display:none}
+#animCapa .anim-barra{padding:8px 20px;border-bottom:1px solid var(--line)}
+#animCapa iframe{flex:1;width:100%;min-height:0;border:0}

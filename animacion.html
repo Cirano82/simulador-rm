@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cómo se forma la imagen · Simulador RM</title>
+<link rel="stylesheet" href="css/tipografia.css">
+<script>var RM = {N: 256};</script>
+<script src="js/fantoma-brainweb.js"></script>
+<script src="js/fft.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#0b0e12;--panel:#131920;--line:#232b35;--ink:#e8edf3;--mute:#a6b0bb;--acc:#4cc2ff;--r:12px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 'IBM Plex Sans',system-ui,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:12px 20px;border-bottom:1px solid var(--line)}
+header h1{font:700 20px 'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif;margin:0;letter-spacing:.3px}
+header .esp{flex:1}
+.campo button{background:var(--panel);border:1px solid var(--line);color:var(--mute);padding:5px 12px;border-radius:8px;font:inherit;cursor:pointer}
+.campo button.on{color:#00131f;background:var(--acc);border-color:var(--acc);font-weight:600}
+main{display:grid;grid-template-columns:240px 1fr;gap:16px;padding:16px 20px;max-width:1560px;margin:0 auto}
+nav ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+nav li button{width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);color:var(--ink);padding:9px 12px;border-radius:10px;font:inherit;cursor:pointer}
+nav li button b{color:var(--acc);margin-right:6px}
+nav li button.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+nav li button:disabled{color:#5b6570;cursor:default}
+nav li button:disabled b{color:#5b6570}
+.escena{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+canvas{display:block;width:100%;height:auto;background:#07090c}
+.barra{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line)}
+.barra button{background:#1b232c;border:1px solid var(--line);color:var(--ink);min-width:44px;height:38px;padding:0 12px;border-radius:8px;font:inherit;cursor:pointer}
+.barra button:hover{border-color:var(--acc)}
+.barra button.on{border-color:var(--acc);color:var(--acc)}
+.barra button.grande{height:46px;padding:0 20px;font-size:17px;font-weight:600}
+.barra button.sig{background:var(--acc);color:#00131f;border-color:var(--acc)}
+.barra button.sig.listo{animation:latido 1.6s ease-in-out infinite}
+@keyframes latido{50%{box-shadow:0 0 0 6px rgba(76,194,255,.25)}}
+.puntos{flex:1;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.puntos button{min-width:0;width:16px;height:16px;padding:0;border-radius:50%;background:#26303b;border:0}
+.puntos button.hecho{background:#3a6f8f}
+.puntos button.on{background:var(--acc);box-shadow:0 0 0 3px rgba(76,194,255,.3)}
+.barra .tiempo{color:var(--mute);min-width:96px;text-align:right}
+.texto{padding:14px 20px 16px;border-top:1px solid var(--line)}
+.texto.oculto{display:none}
+.texto h2{margin:0 0 6px;font:700 20px 'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif;color:var(--acc)}
+.texto p{margin:0;color:var(--ink);font-size:21px;line-height:1.4;min-height:60px}
+.texto .nota{margin-top:8px;color:var(--mute);font-size:13px;min-height:0}
+.escena:fullscreen{display:flex;flex-direction:column;justify-content:center;background:#07090c;border:0;border-radius:0}
+.escena:fullscreen canvas{width:auto;max-width:100%;max-height:calc(100vh - 210px);margin:0 auto}
+.escena:fullscreen .texto p{font-size:26px}
+footer{color:var(--mute);font-size:12px;text-align:center;padding:10px}
+@media(max-width:860px){            /* celular: las escenas en una fila que se desliza y el dibujo a todo el ancho */
+  header{flex-wrap:wrap;gap:8px 14px;padding:10px 12px}header h1{font-size:18px}
+  main{grid-template-columns:minmax(0,1fr);gap:10px;padding:10px}
+  nav ol{display:flex;overflow-x:auto;padding-bottom:4px}nav li{flex:none}
+  .texto{padding:12px 14px}.texto p{font-size:17px}
+  .barra{flex-wrap:wrap;justify-content:center}.puntos{order:-1;flex:1 0 100%}.barra button.grande{padding:0 14px;font-size:16px}.barra .tiempo{min-width:0}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Cómo se forma la imagen en resonancia</h1>
+  <span class="esp"></span>
+  <span class="campo" title="Campo del imán">Campo:
+    <button data-b0="0.55">0,55 T</button>
+    <button data-b0="1.5" class="on">1,5 T</button>
+  </span>
+</header>
+<main>
+  <nav><ol id="lista"></ol></nav>
+  <section class="escena">
+    <canvas id="lienzo" width="1280" height="720"></canvas>
+    <div class="texto" id="cajaTexto">
+      <h2 id="tit"></h2>
+      <p id="exp"></p>
+      <p class="nota" id="nota"></p>
+    </div>
+    <div class="barra">
+      <button id="bAnt" class="grande" title="Paso anterior (← o Re Pág)">◀ Anterior</button>
+      <div class="puntos" id="puntos"></div>
+      <span class="tiempo" id="pTxt"></span>
+      <button id="bTodo" title="Reproducir todos los pasos de corrido">Reproducir todo</button>
+      <button id="bTxt" title="Mostrar u ocultar el texto (T)">Texto</button>
+      <button id="bPant" title="Pantalla completa (F)">⛶</button>
+      <button id="bSig" class="grande sig" title="Paso siguiente (→, espacio o Av Pág)">Siguiente ▶</button>
+    </div>
+  </section>
+</main>
+<footer>© 2026 Lic. Roman J Periolo M.P. 10-00558-3 + Claude · Material de enseñanza interna</footer>
+
+<script>
+/* animacion.html — "Cómo se forma la imagen", página aparte del simulador (11/12/2026).
+   Escenas dibujadas en canvas, sin librerías. Arranca en 1,5 T, como el simulador.
+   Las 9 escenas están hechas. Es didáctica: sin números precisos (pedido de Roman). */
+'use strict';
+const cv = document.getElementById('lienzo'), ctx = cv.getContext('2d');
+const W = 1280, H = 720;
+const estado = {b0: 1.5, esc: 0, t: 0, play: true};
+const nf = (x, d = 1) => x.toLocaleString('es-AR', {minimumFractionDigits: d, maximumFractionDigits: d});
+const tesla = () => nf(estado.b0, estado.b0 < 1 ? 2 : 1) + ' T';
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const rampa = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+const suave = u => u * u * (3 - 2 * u);
+
+function ajustarTamano() {
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+/* ---------- utilidades de dibujo ---------- */
+function rr(x, y, w, h, r, fill, stroke, lw = 1.5) {
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+}
+function gradV(y0, y1, stops) {
+  const g = ctx.createLinearGradient(0, y0, 0, y1);
+  stops.forEach(([p, c]) => g.addColorStop(p, c));
+  return g;
+}
+/* rótulo con línea guía: punto en (px,py), caja en (bx,by) */
+function rotulo(px, py, bx, by, titulo, sub, color, a, lado = 'der') {
+  if (a <= 0) return;
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.font = "700 19px 'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif";
+  const w1 = ctx.measureText(titulo).width;
+  ctx.font = "14px 'IBM Plex Sans',sans-serif";
+  const w2 = ctx.measureText(sub).width;
+  const w = Math.max(w1, w2) + 24, h = sub ? 52 : 34;
+  const x = lado === 'der' ? bx : bx - w;
+  ctx.strokeStyle = color; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(lado === 'der' ? x : x + w, by + h / 2); ctx.stroke();
+  ctx.fillStyle = color; ctx.beginPath(); ctx.arc(px, py, 5, 0, 7); ctx.fill();
+  rr(x, by, w, h, 8, 'rgba(10,14,20,.92)', color, 2);
+  ctx.fillStyle = color; ctx.font = "700 19px 'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif";
+  ctx.fillText(titulo, x + 12, by + 24);
+  if (sub) { ctx.fillStyle = '#dfe6ee'; ctx.font = "14px 'IBM Plex Sans',sans-serif"; ctx.fillText(sub, x + 12, by + 43); }
+  ctx.restore();
+}
+
+/* ---------- escena 1: el equipo en corte ---------- */
+const E1 = {cx: 560, x0: 300, x1: 820, yTop: 150, yBot: 570, yC: 360};
+const COL = {iman: '#9fb4cc', grad: '#e76624', rf: '#00a888', rec: '#b49cff', b0: '#4cc2ff'};
+
+function dibujarPaciente(hx, yMesa) {
+  const piel = '#e3b294', pielS = '#b9846a', bata = '#6fa8dc', bataS = '#4a7fb3', tinta = '#1c1418';
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  // almohada
+  rr(hx - 44, yMesa - 18, 70, 16, 8, '#d9e0ea', '#7d8796');
+  // pierna de atrás
+  ctx.fillStyle = pielS; ctx.strokeStyle = tinta; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(hx + 200, yMesa - 26); ctx.quadraticCurveTo(hx + 250, yMesa - 36, hx + 268, yMesa - 30);
+  ctx.lineTo(hx + 352, yMesa - 20); ctx.lineTo(hx + 352, yMesa - 2); ctx.lineTo(hx + 200, yMesa - 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // pierna de adelante con rodilla
+  ctx.fillStyle = piel;
+  ctx.beginPath(); ctx.moveTo(hx + 196, yMesa - 30); ctx.quadraticCurveTo(hx + 250, yMesa - 44, hx + 266, yMesa - 38);
+  ctx.quadraticCurveTo(hx + 300, yMesa - 30, hx + 346, yMesa - 24); ctx.lineTo(hx + 348, yMesa - 6);
+  ctx.quadraticCurveTo(hx + 300, yMesa - 8, hx + 262, yMesa - 14); ctx.lineTo(hx + 196, yMesa - 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // pies hacia arriba
+  for (const [dx, c] of [[6, pielS], [0, piel]]) {
+    ctx.fillStyle = c; ctx.beginPath();
+    ctx.moveTo(hx + 340 + dx, yMesa - 2); ctx.lineTo(hx + 362 + dx, yMesa - 2); ctx.quadraticCurveTo(hx + 372 + dx, yMesa - 30, hx + 366 + dx, yMesa - 52);
+    ctx.quadraticCurveTo(hx + 356 + dx, yMesa - 56, hx + 350 + dx, yMesa - 46); ctx.lineTo(hx + 342 + dx, yMesa - 24); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  // torso con bata
+  ctx.fillStyle = bata;
+  ctx.beginPath(); ctx.moveTo(hx + 16, yMesa - 26); ctx.quadraticCurveTo(hx + 40, yMesa - 46, hx + 90, yMesa - 44);
+  ctx.quadraticCurveTo(hx + 150, yMesa - 40, hx + 206, yMesa - 32); ctx.lineTo(hx + 212, yMesa - 2); ctx.lineTo(hx + 16, yMesa - 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = bataS; ctx.lineWidth = 2;
+  for (const x of [70, 120, 170]) { ctx.beginPath(); ctx.moveTo(hx + x, yMesa - 36); ctx.lineTo(hx + x + 8, yMesa - 6); ctx.stroke(); }
+  // brazo al costado
+  ctx.strokeStyle = tinta; ctx.lineWidth = 13; ctx.beginPath(); ctx.moveTo(hx + 34, yMesa - 22); ctx.lineTo(hx + 92, yMesa - 18); ctx.stroke();
+  ctx.strokeStyle = bataS; ctx.lineWidth = 9; ctx.stroke();
+  ctx.strokeStyle = tinta; ctx.lineWidth = 10; ctx.beginPath(); ctx.moveTo(hx + 92, yMesa - 18); ctx.lineTo(hx + 150, yMesa - 15); ctx.stroke();
+  ctx.strokeStyle = piel; ctx.lineWidth = 6; ctx.stroke();
+  ctx.fillStyle = piel; ctx.strokeStyle = tinta; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(hx + 158, yMesa - 15, 10, 8, 0, 0, 7); ctx.fill(); ctx.stroke();
+  // cuello y cabeza de perfil, cara hacia arriba
+  rr(hx + 2, yMesa - 30, 22, 22, 4, pielS, tinta, 2);
+  ctx.fillStyle = piel; ctx.beginPath(); ctx.ellipse(hx - 12, yMesa - 28, 27, 24, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#4a2e1e'; ctx.beginPath(); ctx.ellipse(hx - 22, yMesa - 26, 20, 22, 0.3, Math.PI * 0.45, Math.PI * 1.55); ctx.fill();
+  ctx.fillStyle = piel; ctx.beginPath(); ctx.moveTo(hx - 6, yMesa - 50); ctx.lineTo(hx - 2, yMesa - 60); ctx.lineTo(hx + 4, yMesa - 49); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = tinta; ctx.beginPath(); ctx.arc(hx + 2, yMesa - 40, 2.2, 0, 7); ctx.fill();
+  ctx.fillStyle = pielS; ctx.beginPath(); ctx.ellipse(hx - 16, yMesa - 26, 5, 7, 0, 0, 7); ctx.fill(); ctx.stroke();
+}
+
+function dibujarBobinaCabeza(hx, yMesa, a) {
+  // bobina receptora de cabeza: jaula alrededor de la cabeza
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.strokeStyle = COL.rec; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.ellipse(hx - 10, yMesa - 28, 46, 40, 0, Math.PI, 2 * Math.PI); ctx.stroke();
+  ctx.lineWidth = 3;
+  for (let k = -2; k <= 2; k++) {
+    const x = hx - 10 + k * 18;
+    const yy = yMesa - 28 - Math.sqrt(Math.max(0, 1 - (k * 18 / 46) ** 2)) * 40;
+    ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x, yMesa - 4); ctx.stroke();
+  }
+  rr(hx - 60, yMesa - 8, 100, 8, 3, COL.rec);
+  ctx.restore();
+}
+
+function escena1(t, ta) {      // t = tiempo de la escena (se frena en cada paso); ta = reloj que nunca para
+  const {x0, x1, yTop, yBot, yC, cx} = E1;
+  const yMesa = 398;
+  ctx.fillStyle = gradV(0, H, [[0, '#0d1219'], [1, '#06080b']]); ctx.fillRect(0, 0, W, H);
+  // piso
+  ctx.fillStyle = '#0f141b'; ctx.fillRect(0, 600, W, 120);
+  ctx.strokeStyle = '#1d2530'; ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 64) { ctx.beginPath(); ctx.moveTo(x, 600); ctx.lineTo(x - 80, 720); ctx.stroke(); }
+
+  // carcasa
+  rr(x0, yTop, x1 - x0, yBot - yTop, 60, gradV(yTop, yBot, [[0, '#dfe6ee'], [0.5, '#b9c5d2'], [1, '#8c99a8']]), '#2b3440', 3);
+  // capas, arriba y abajo (simétricas respecto del eje del túnel)
+  const capas = [
+    {g: 'iman', a: 178, b: 258},
+    {g: 'grad', a: 264, b: 292},
+    {g: 'rf', a: 298, b: 310},
+  ];
+  for (const s of [-1, 1]) {
+    for (const c of capas) {
+      const ya = s < 0 ? c.a : 2 * yC - c.b, yb = s < 0 ? c.b : 2 * yC - c.a;
+      const xa = x0 + 22, xb = x1 - 22;
+      if (c.g === 'iman') {
+        rr(xa, ya, xb - xa, yb - ya, 14, gradV(ya, yb, [[0, '#2a3442'], [1, '#1a222d']]), '#0e1218', 2);
+        for (let k = 0; k < 6; k++) {               // bobinas superconductoras dentro del criostato
+          const bx = xa + 26 + k * ((xb - xa - 52 - 44) / 5);
+          rr(bx, ya + 14, 44, yb - ya - 28, 6, gradV(ya, yb, [[0, '#f0b060'], [1, '#a04a14']]), '#3a1606', 1.5);
+          ctx.strokeStyle = 'rgba(80,30,8,.6)'; ctx.lineWidth = 1;
+          for (let w = 6; w < 44; w += 6) { ctx.beginPath(); ctx.moveTo(bx + w, ya + 16); ctx.lineTo(bx + w, yb - 16); ctx.stroke(); }
+        }
+      } else if (c.g === 'grad') {
+        rr(xa, ya, xb - xa, yb - ya, 6, gradV(ya, yb, [[0, '#f08a4a'], [1, '#b8460f']]), '#3a1606', 1.5);
+        ctx.strokeStyle = 'rgba(60,20,4,.55)'; ctx.lineWidth = 1.5;
+        for (let x = xa + 10; x < xb - 10; x += 14) { ctx.beginPath(); ctx.moveTo(x, ya + 4); ctx.lineTo(x + 8, yb - 4); ctx.stroke(); }
+      } else {
+        rr(xa, ya, xb - xa, yb - ya, 4, gradV(ya, yb, [[0, '#3fd6b4'], [1, '#00806a']]), '#00352c', 1.5);
+        ctx.fillStyle = 'rgba(0,40,32,.7)';
+        for (let x = xa + 20; x < xb - 20; x += 40) ctx.fillRect(x, ya + 2, 4, yb - ya - 4);
+      }
+    }
+  }
+  // túnel
+  const yt0 = 312, yt1 = 2 * yC - 312;
+  ctx.fillStyle = gradV(yt0, yt1, [[0, '#121a26'], [0.5, '#1c2838'], [1, '#0d131c']]);
+  ctx.fillRect(x0 + 22, yt0, x1 - x0 - 44, yt1 - yt0);
+  // eje del túnel
+  ctx.setLineDash([8, 8]); ctx.strokeStyle = 'rgba(150,170,195,.35)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x0 - 30, yC); ctx.lineTo(x1 + 30, yC); ctx.stroke(); ctx.setLineDash([]);
+
+  // campo B0 (se prende a los 9 s)
+  const aB0 = rampa(t, 9.0, 9.8);
+  if (aB0 > 0) {
+    ctx.save(); ctx.globalAlpha = aB0;
+    ctx.strokeStyle = COL.b0; ctx.fillStyle = COL.b0; ctx.lineWidth = 2;
+    const off = (ta * 40) % 60;
+    for (const y of [326, 346, 374, 394]) {
+      for (let x = x0 + 40 + off; x < x1 - 40; x += 60) {
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 30, y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x + 36, y); ctx.lineTo(x + 28, y - 5); ctx.lineTo(x + 28, y + 5); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  // camilla: tablero dentro del túnel y pie afuera
+  rr(x0 - 10, yMesa, 900, 12, 4, gradV(yMesa, yMesa + 12, [[0, '#d6dde6'], [1, '#8994a3']]), '#2b3440', 2);
+  ctx.fillStyle = gradV(410, 600, [[0, '#a8b4c2'], [1, '#6d7988']]);
+  ctx.beginPath(); ctx.moveTo(900, 410); ctx.lineTo(1100, 410); ctx.lineTo(1080, 600); ctx.lineTo(920, 600); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#2b3440'; ctx.lineWidth = 2; ctx.stroke();
+
+  // paciente que entra (cabeza al centro del imán)
+  const hx = 1180 - (1180 - (cx + 12)) * suave(rampa(t, 0.4, 3.4));
+  dibujarPaciente(hx, yMesa);
+  dibujarBobinaCabeza(hx, yMesa, 1);
+
+  // frente de la carcasa: tapa el paciente donde la carcasa está "delante" del corte
+  ctx.fillStyle = 'rgba(230,236,243,.05)'; ctx.fillRect(x0, yTop, x1 - x0, 4);
+
+  // rótulos en orden
+  const r = (a, b) => suave(rampa(t, a, b));
+  rotulo(x0 + 70, 218, 70, 60, 'Imán principal (superconductor)', 'Crea el campo B0 de ' + tesla(), COL.iman, r(3.6, 4.2), 'der');
+  rotulo(x1 - 60, 278, 880, 120, 'Bobinas de gradiente', 'Varían el campo según la posición (x, y, z)', COL.grad, r(5.0, 5.6), 'der');
+  rotulo(x1 - 120, 304, 880, 200, 'Bobina de RF del cuerpo', 'Emite el pulso de radiofrecuencia', COL.rf, r(6.4, 7.0), 'der');
+  rotulo(cx - 40, 340, 70, 470, 'Bobina receptora (cabeza)', 'Capta la señal que devuelven los protones', COL.rec, r(7.8, 8.4), 'der');
+  rotulo(x0 + 120, 326, 70, 250, 'B0', 'A lo largo del túnel, siempre encendido', COL.b0, r(9.4, 10.0), 'der');
+}
+
+/* ---------- escena 2: protones en el imán ---------- */
+const E2 = {cx: 560, cy: 372, r: 286};
+const AGUA = (() => {          // moléculas de agua con semilla fija: O en el centro, dos H con su protón
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const mol = [];
+  for (let i = 0; i < 4000 && mol.length < 11; i++) {
+    const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * (E2.r - 72);
+    const x = E2.cx + Math.cos(a) * d, y = E2.cy + Math.sin(a) * d;
+    if (mol.some(m => Math.hypot(m.x - x, m.y - y) < 126)) continue;
+    const g = rnd() * Math.PI * 2;
+    mol.push({x, y, g, h: [0, 1].map(k => {
+      const ang = g + (k ? 0.92 : -0.92);
+      return {dx: Math.cos(ang) * 42, dy: Math.sin(ang) * 42, th0: rnd() * Math.PI, ph0: rnd() * Math.PI * 2,
+              cono: 0.32 + rnd() * 0.18, w: 0.7 + rnd() * 0.6};
+    })});
+  }
+  return mol;
+})();
+let fase2 = 0, taPrev2 = null;
+
+function flecha3D(x, y, th, ph, L, col, a, grosor = 3) {
+  const tx = x + L * Math.sin(th) * Math.cos(ph), ty = y - L * Math.cos(th) + 0.3 * L * Math.sin(th) * Math.sin(ph);
+  ctx.save(); ctx.globalAlpha = a; ctx.lineCap = 'round';
+  ctx.strokeStyle = '#0a0d12'; ctx.lineWidth = grosor + 3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(tx, ty); ctx.stroke();
+  ctx.strokeStyle = col; ctx.lineWidth = grosor; ctx.stroke();
+  const ang = Math.atan2(ty - y, tx - x), pl = 6 + grosor * 2;
+  ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(tx + Math.cos(ang) * 4, ty + Math.sin(ang) * 4);
+  ctx.lineTo(tx - Math.cos(ang - 0.5) * pl, ty - Math.sin(ang - 0.5) * pl); ctx.lineTo(tx - Math.cos(ang + 0.5) * pl, ty - Math.sin(ang + 0.5) * pl);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function flechaGrande(x, yBase, largo, col, a, texto) {
+  if (a <= 0 || largo <= 2) return;
+  ctx.save(); ctx.globalAlpha = a;
+  const yTop = yBase - largo;
+  ctx.fillStyle = col; ctx.strokeStyle = '#0a0d12'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x - 9, yBase); ctx.lineTo(x - 9, yTop + 30); ctx.lineTo(x - 24, yTop + 30); ctx.lineTo(x, yTop);
+  ctx.lineTo(x + 24, yTop + 30); ctx.lineTo(x + 9, yTop + 30); ctx.lineTo(x + 9, yBase); ctx.closePath(); ctx.stroke(); ctx.fill();
+  if (texto) { ctx.font = "700 26px 'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif"; ctx.textAlign = 'center'; ctx.fillText(texto, x, yTop - 12); }
+  ctx.restore();
+}
+
+function escena2(t, ta) {
+  const {cx, cy, r} = E2;
+  ctx.fillStyle = gradV(0, H, [[0, '#0d1219'], [1, '#06080b']]); ctx.fillRect(0, 0, W, H);
+  const zoom = suave(rampa(t, 0, 1.2));
+
+  // cabeza del paciente con la zona que miramos (viene de la escena 1)
+  ctx.save(); ctx.globalAlpha = 0.9;
+  ctx.fillStyle = '#e3b294'; ctx.strokeStyle = '#1c1418'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(130, 150, 62, 74, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#4a2e1e'; ctx.beginPath(); ctx.ellipse(130, 112, 64, 42, 0, Math.PI, 2 * Math.PI); ctx.fill();
+  ctx.fillStyle = '#1c1418'; ctx.beginPath(); ctx.arc(108, 150, 3, 0, 7); ctx.arc(152, 150, 3, 0, 7); ctx.fill();
+  ctx.restore();
+  const lx = 130 + (cx - 130) * zoom, ly = 128 + (cy - 128) * zoom, lr = 26 + (r - 26) * zoom;
+  ctx.strokeStyle = 'rgba(76,194,255,.55)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(130, 102); ctx.lineTo(lx, ly - lr); ctx.moveTo(130, 154); ctx.lineTo(lx, ly + lr); ctx.stroke();
+  ctx.strokeStyle = COL.b0; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(130, 128, 26, 0, 7); ctx.stroke();
+
+  // lupa: agua del tejido
+  ctx.save();
+  ctx.beginPath(); ctx.arc(lx, ly, lr, 0, 7); ctx.clip();
+  const g = ctx.createRadialGradient(lx - lr * 0.3, ly - lr * 0.3, 10, lx, ly, lr);
+  g.addColorStop(0, '#1a4f86'); g.addColorStop(1, '#0a1f3a'); ctx.fillStyle = g; ctx.fillRect(lx - lr, ly - lr, 2 * lr, 2 * lr);
+  ctx.translate(lx, ly); ctx.scale(lr / r, lr / r); ctx.translate(-cx, -cy);
+
+  // reloj de la precesión: más campo, giro más rápido (cámara lenta, sin escala real)
+  if (taPrev2 === null) taPrev2 = ta;
+  const kGiro = rampa(t, 5.0, 5.8);
+  fase2 += (ta - taPrev2) * (estado.b0 > 1 ? 2.6 : 1.1) * Math.PI * kGiro; taPrev2 = ta;
+  const alinear = suave(rampa(t, 2.6, 4.4));
+  const tenue = 1 - 0.55 * suave(rampa(t, 7.6, 8.4));
+
+  for (const m of AGUA) {
+    // oxígeno y enlaces
+    for (const h of m.h) {
+      ctx.strokeStyle = 'rgba(200,220,240,.5)'; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(m.x + h.dx, m.y + h.dy); ctx.stroke();
+    }
+    ctx.fillStyle = '#8fa6bf'; ctx.strokeStyle = '#0a1422'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(m.x, m.y, 24, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#0a1422'; ctx.font = "700 20px 'IBM Plex Sans',sans-serif"; ctx.textAlign = 'center'; ctx.fillText('O', m.x, m.y + 7);
+    for (const h of m.h) {
+      const hx = m.x + h.dx, hy = m.y + h.dy;
+      ctx.fillStyle = '#f2f5f8'; ctx.beginPath(); ctx.arc(hx, hy, 14, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#d0453a'; ctx.beginPath(); ctx.arc(hx, hy, 7, 0, 7); ctx.fill();          // el protón
+      const wob = 0.35 * Math.sin(ta * h.w + h.ph0) * (1 - alinear);                               // sin campo: se mueven al azar
+      const th = (h.th0 + wob) * (1 - alinear) + h.cono * alinear;
+      const ph = h.ph0 + (1 - alinear) * 0.6 * Math.sin(ta * 0.5 * h.w) + fase2 * h.w * 0.5 + fase2 * 0.5;
+      flecha3D(hx, hy, th, ph, 50, '#ffe27a', tenue, 4);
+    }
+  }
+  ctx.restore();
+  ctx.strokeStyle = '#5a6c84'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(lx, ly, lr, 0, 7); ctx.stroke();
+
+  // campo B0 a la derecha
+  const aB = suave(rampa(t, 2.5, 3.0));
+  flechaGrande(1190, 640, 470, COL.b0, aB, 'B0');
+  if (aB > 0) {
+    ctx.save(); ctx.globalAlpha = aB * 0.35; ctx.strokeStyle = COL.b0; ctx.setLineDash([10, 12]); ctx.lineWidth = 2;
+    const off = (ta * 30) % 22;
+    for (const x of [880, 960, 1060]) { ctx.lineDashOffset = off; ctx.beginPath(); ctx.moveTo(x, 640); ctx.lineTo(x, 110); ctx.stroke(); }
+    ctx.restore();
+  }
+
+  // paso 4: la suma de todos los protones -> una flecha grande
+  const vuelo = rampa(t, 7.6, 8.8);
+  if (vuelo > 0 && vuelo < 1) {
+    const u = suave(vuelo);
+    for (const m of AGUA) for (const h of m.h) {
+      const sx = m.x + h.dx, sy = m.y + h.dy;
+      const x = sx + (1020 - sx) * u, y = sy + (430 - sy) * u;
+      flecha3D(x, y, 0, 0, 22, '#ffe27a', 1 - u * 0.6, 2);
+    }
+  }
+  const crecer = suave(rampa(t, 8.4, 9.6));
+  flechaGrande(1020, 560, 300 * crecer, '#ffe27a', crecer, 'Suma');
+}
+
+/* ---------- escena 3: pulso de RF y corte ---------- */
+const P3 = [];
+for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++)
+  P3.push({x: 450 + i * 110 + (j % 2) * 30, y: 250 + j * 130, ph0: (i * 2.3 + j * 4.1) % 6.28, cono: 0.3 + ((i + j) % 3) * 0.07});
+let fase3 = 0, taPrev3 = null;
+
+function escena3(t, ta) {
+  ctx.fillStyle = gradV(0, H, [[0, '#0d1219'], [1, '#06080b']]); ctx.fillRect(0, 0, W, H);
+  // cabeza de frente con los cortes; el gradiente elige uno
+  const hx = 190, hy = 370, ySel = 362;
+  ctx.fillStyle = '#e3b294'; ctx.strokeStyle = '#1c1418'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(hx, hy, 105, 138, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#4a2e1e'; ctx.beginPath(); ctx.ellipse(hx, hy - 70, 108, 76, 0, Math.PI, 2 * Math.PI); ctx.fill();
+  ctx.strokeStyle = 'rgba(28,20,24,.35)'; ctx.lineWidth = 1;
+  for (let y = 262; y <= 478; y += 24) { ctx.beginPath(); ctx.moveTo(hx - 104, y); ctx.lineTo(hx + 104, y); ctx.stroke(); }
+  const aG = suave(rampa(t, 0.3, 1.2));
+  if (aG > 0) {                                            // rampa del gradiente al costado
+    ctx.save(); ctx.globalAlpha = aG;
+    const gg = ctx.createLinearGradient(0, 230, 0, 510); gg.addColorStop(0, '#ffd2b0'); gg.addColorStop(1, '#7a2c06');
+    ctx.fillStyle = gg; ctx.beginPath(); ctx.moveTo(50, 230); ctx.lineTo(74, 230); ctx.lineTo(62, 510); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = COL.grad; ctx.font = "700 16px 'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif"; ctx.textAlign = 'center';
+    ctx.fillText('gradiente', 62, 535);
+    ctx.restore();
+  }
+  const aS = suave(rampa(t, 1.0, 1.8));
+  ctx.save(); ctx.globalAlpha = aS;
+  ctx.fillStyle = 'rgba(76,194,255,.35)'; ctx.fillRect(hx - 112, ySel, 224, 24);
+  ctx.strokeStyle = COL.b0; ctx.lineWidth = 3; ctx.strokeRect(hx - 112, ySel, 224, 24);
+  ctx.strokeStyle = 'rgba(76,194,255,.5)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(hx + 112, ySel); ctx.lineTo(400, 150); ctx.moveTo(hx + 112, ySel + 24); ctx.lineTo(400, 590); ctx.stroke();
+  ctx.restore();
+
+  // panel con los protones del corte
+  rr(400, 150, 480, 440, 16, 'rgba(14,40,72,.85)', '#5a6c84', 3);
+  ctx.fillStyle = '#9fb4cc'; ctx.font = "700 18px 'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif"; ctx.textAlign = 'left';
+  ctx.fillText('Protones del corte', 418, 178);
+  if (taPrev3 === null) taPrev3 = ta;
+  fase3 += (ta - taPrev3) * (estado.b0 > 1 ? 2.6 : 1.1) * Math.PI; taPrev3 = ta;
+  const incl = suave(rampa(t, 5.0, 7.2)), junto = suave(rampa(t, 4.6, 6.0));
+  for (const p of P3) {
+    ctx.fillStyle = '#d0453a'; ctx.strokeStyle = '#2a0808'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 10, 0, 7); ctx.fill(); ctx.stroke();
+    const th = p.cono + (Math.PI / 2 - p.cono) * incl;
+    const ph = fase3 + p.ph0 * (1 - junto);
+    flecha3D(p.x, p.y, th, ph, 52, '#ffe27a', 1, 4);
+  }
+  // pulso de RF: onda que entra desde la izquierda
+  for (const t0 of [2.6, 3.3]) {
+    const u = (t - t0) / 1.6;
+    if (u < 0 || u > 1.2) continue;
+    const xf = 260 + u * 900;
+    ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = COL.rf; ctx.shadowColor = COL.rf; ctx.shadowBlur = 12;
+    ctx.beginPath();
+    for (let x = 240; x < 1260; x += 4) {
+      const env = Math.exp(-(((x - xf) / 110) ** 2));
+      const y = 370 + 60 * Math.sin((x - xf) / 14) * env;
+      x === 240 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke(); ctx.restore();
+  }
+  if (t >= 2.5) {
+    ctx.save(); ctx.globalAlpha = suave(rampa(t, 2.5, 3.0));
+    ctx.fillStyle = COL.rf; ctx.font = "700 22px 'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif"; ctx.textAlign = 'left';
+    ctx.fillText('Pulso de RF', 418, 620); ctx.restore();
+  }
+
+  // ejes con la flecha grande (la suma)
+  const ox = 1080, oy = 450;
+  ctx.strokeStyle = '#3a4656'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(ox, oy, 150, 45, 0, 0, 7); ctx.stroke();
+  ctx.strokeStyle = COL.b0; ctx.beginPath(); ctx.moveTo(ox, oy + 30); ctx.lineTo(ox, oy - 250); ctx.stroke();
+  ctx.fillStyle = COL.b0; ctx.font = "700 22px 'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif"; ctx.textAlign = 'center';
+  ctx.fillText('B0', ox, oy - 262);
+  const thM = 0.02 + (Math.PI / 2 - 0.02) * incl;
+  flecha3D(ox, oy, thM, fase3, 190, '#ffe27a', 1, 9);
+  ctx.fillStyle = '#ffe27a'; ctx.font = "700 20px 'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif";
+  ctx.fillText('Suma', ox, oy + 90);
+}
+
+/* ---------- escena 4: relajación, agua contra hueso ---------- */
+const P4 = {
+  agua: {x: 70, col: '#123a63', borde: '#4c9be0', nombre: 'Agua · muchos protones', n: 1,
+         pts: [...Array(12)].map((_, i) => ({x: 130 + (i % 4) * 92 + (Math.floor(i / 4) % 2) * 30, y: 300 + Math.floor(i / 4) * 80, k: (i * 1.7) % 3 - 1.5}))},
+  hueso: {x: 560, col: '#5a4e3c', borde: '#c9b48a', nombre: 'Hueso · pocos protones', n: 0.25,
+          pts: [{x: 640, y: 330, k: -1}, {x: 800, y: 410, k: 1.2}, {x: 890, y: 300, k: 0.3}]},
+};
+let fase4 = 0, taPrev4 = null;
+
+function escena4(t, ta) {
+  ctx.fillStyle = gradV(0, H, [[0, '#0d1219'], [1, '#06080b']]); ctx.fillRect(0, 0, W, H);
+  if (taPrev4 === null) taPrev4 = ta;
+  fase4 += (ta - taPrev4) * (estado.b0 > 1 ? 2.6 : 1.1) * Math.PI; taPrev4 = ta;
+  const rel = suave(rampa(t, 5.0, 7.8));                 // se desfasan y vuelven a pararse
+  const coh = (tau) => tau < 2.6 ? 0 : 1 - 0.9 * suave(rampa(tau, 5.0, 7.8));
+
+  // antena arriba
+  rr(70, 92, 930, 34, 10, '#2a1f45', COL.rec, 3);
+  ctx.fillStyle = COL.rec; ctx.font = "700 20px 'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif"; ctx.textAlign = 'center';
+  ctx.fillText('Antena (bobina receptora)', 535, 116);
+
+  for (const z of [P4.agua, P4.hueso]) {
+    rr(z.x, 200, 440, 330, 16, z.col, z.borde, 3);
+    if (z === P4.hueso) {                                  // osteonas del hueso
+      ctx.strokeStyle = 'rgba(230,210,170,.25)'; ctx.lineWidth = 2;
+      for (const [ox, oy] of [[620, 260], [720, 470], [930, 450], [760, 270], [860, 360]])
+        for (let r = 8; r < 40; r += 10) { ctx.beginPath(); ctx.arc(ox, oy, r, 0, 7); ctx.stroke(); }
+    }
+    ctx.fillStyle = z.borde; ctx.font = "700 20px 'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif"; ctx.textAlign = 'left';
+    ctx.fillText(z.nombre, z.x + 16, 226);
+    for (const p of z.pts) {
+      ctx.fillStyle = '#d0453a'; ctx.strokeStyle = '#2a0808'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 10, 0, 7); ctx.fill(); ctx.stroke();
+      const th = Math.PI / 2 - (Math.PI / 2 - 0.35) * rel;
+      flecha3D(p.x, p.y, th, fase4 + p.k * 2 * rel, 50, '#ffe27a', 1, 4);
+    }
+    // onda que sube a la antena, más grande donde hay más protones
+    const a = coh(t) * z.n;
+    if (a > 0.01) {
+      ctx.save(); ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 3; ctx.globalAlpha = 0.85;
+      const xc = z.x + 220; ctx.beginPath();
+      for (let y = 196; y > 130; y -= 2) {
+        const x = xc + 40 * a * Math.sin((y + ta * 120) / 7);
+        y === 196 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke(); ctx.restore();
+    }
+  }
+
+  // a la derecha: la señal de cada uno en el tiempo y el píxel que sale
+  const sx = 1030, sw = 120;
+  ctx.fillStyle = '#9fb4cc'; ctx.font = "700 18px 'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif"; ctx.textAlign = 'left';
+  ctx.fillText('Señal', sx, 186);
+  for (const [z, y0] of [[P4.agua, 280], [P4.hueso, 440]]) {
+    ctx.strokeStyle = '#2a3442'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(sx, y0); ctx.lineTo(sx + sw, y0); ctx.stroke();
+    ctx.strokeStyle = z.borde; ctx.lineWidth = 2.5; ctx.beginPath();
+    for (let i = 0; i <= sw; i += 2) {
+      const tau = t - (sw - i) / 40;
+      const y = y0 - 60 * coh(tau) * z.n * Math.sin(tau * 22);
+      i === 0 ? ctx.moveTo(sx + i, y) : ctx.lineTo(sx + i, y);
+    }
+    ctx.stroke();
+    const aP = suave(rampa(t, 8.0, 9.2));
+    if (aP > 0) {
+      ctx.save(); ctx.globalAlpha = aP;
+      const g = Math.round(25 + 225 * z.n ** 1.5);
+      rr(sx + 140, y0 - 38, 76, 76, 8, `rgb(${g},${g},${g})`, '#5a6c84', 2);
+      ctx.fillStyle = '#e8edf3'; ctx.font = "700 18px 'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif"; ctx.textAlign = 'center';
+      ctx.fillText(z === P4.agua ? 'Claro' : 'Oscuro', sx + 178, y0 + 62);
+      ctx.restore();
+    }
+  }
+}
+
+/* ---------- escena 5: gradientes de fase y lectura ---------- */
+function escena5(t, ta) {
+  ctx.fillStyle = gradV(0, H, [[0, '#0d1219'], [1, '#06080b']]); ctx.fillRect(0, 0, W, H);
+  const C = 6, R = 5, x0 = 270, y0 = 170, dx = 104, dy = 92, LEC = '#5fe0a8';
+  const gP = suave(rampa(t, 2.6, 4.4));                       // la fase queda corrida por fila
+  const ang = (r, c, tau) => -Math.PI / 2 + (r - 2) * 0.95 * suave(rampa(tau, 2.6, 4.4)) + (c - 2.5) * 2.2 * Math.max(0, tau - 5.2);
+  const aL = suave(rampa(t, 5.0, 5.5));
+
+  // rampas de los gradientes
+  const rampaV = (a) => { ctx.save(); ctx.globalAlpha = a; const g = ctx.createLinearGradient(0, y0 - 40, 0, y0 + 4 * dy + 40);
+    g.addColorStop(0, '#ffd2b0'); g.addColorStop(1, '#7a2c06'); ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(150, y0 - 40); ctx.lineTo(186, y0 - 40); ctx.lineTo(168, y0 + 4 * dy + 40); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = COL.grad; ctx.font = "700 18px 'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif"; ctx.textAlign = 'center';
+    ctx.fillText('Gradiente', 168, y0 + 4 * dy + 66); ctx.fillText('de fase', 168, y0 + 4 * dy + 88); ctx.restore(); };
+  const aP = suave(rampa(t, 2.5, 2.9)) * (1 - 0.7 * suave(rampa(t, 4.6, 5.0)));
+  if (aP > 0) rampaV(aP);
+  if (aL > 0) {
+    ctx.save(); ctx.globalAlpha = aL; const g = ctx.createLinearGradient(x0 - 40, 0, x0 + 5 * dx + 40, 0);
+    g.addColorStop(0, '#0d4a34'); g.addColorStop(1, '#c8ffe6'); ctx.fillStyle = g;
+    const yb = y0 + 4 * dy + 56;
+    ctx.beginPath(); ctx.moveTo(x0 - 40, yb); ctx.lineTo(x0 + 5 * dx + 40, yb - 18); ctx.lineTo(x0 + 5 * dx + 40, yb + 18); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = LEC; ctx.font = "700 18px 'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif"; ctx.textAlign = 'center';
+    ctx.fillText('Gradiente de lectura', x0 + 2.5 * dx, yb + 44); ctx.restore();
+  }
+
+  // grilla de protones del corte, como relojes
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    const x = x0 + c * dx, y = y0 + r * dy;
+    ctx.fillStyle = `rgba(255,140,60,${0.10 * gP * Math.abs(r - 2) / 2})`; ctx.fillRect(x - 50, y - 44, dx - 4, dy - 4);
+    ctx.fillStyle = '#132a44'; ctx.strokeStyle = '#4c6a8c'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(x, y, 30, 0, 7); ctx.fill(); ctx.stroke();
+    const a = ang(r, c, t);
+    ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 24 * Math.cos(a), y + 24 * Math.sin(a)); ctx.stroke();
+    ctx.fillStyle = '#d0453a'; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill();
+  }
+
+  // la antena recibe todo mezclado
+  const aS = suave(rampa(t, 7.8, 8.4));
+  if (aS > 0) {
+    ctx.save(); ctx.globalAlpha = aS;
+    rr(940, 230, 300, 230, 14, 'rgba(42,31,69,.9)', COL.rec, 3);
+    ctx.fillStyle = COL.rec; ctx.font = "700 20px 'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif"; ctx.textAlign = 'center';
+    ctx.fillText('Lo que oye la antena', 1090, 262);
+    ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 2.5; ctx.beginPath();
+    for (let i = 0; i <= 260; i += 2) {
+      const tau = t - (260 - i) / 90; let s = 0;
+      for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) s += Math.cos(ang(r, c, tau) + Math.PI / 2);
+      const y = 360 - 80 * s / (R * C);
+      i === 0 ? ctx.moveTo(960 + i, y) : ctx.lineTo(960 + i, y);
+    }
+    ctx.stroke(); ctx.restore();
+  }
+}
+
+/* ---------- cerebro BrainWeb, su espacio k y versiones filtradas (escenas 6 y 7) ---------- */
+let CEREBRO = null;
+function cerebro() {
+  if (CEREBRO) return CEREBRO;
+  const N = 256, peso = [0.45, 0.6, 1.0, 0.5, 0.04, 0.3];      // brillo tipo T2, solo para ilustrar
+  const img = new Float64Array(N * N);
+  RM.BRAINWEB.forEach((b64, k) => { const s = atob(b64); for (let i = 0; i < N * N; i++) img[i] += peso[k] * s.charCodeAt(i) / 255; });
+  const K = RM.toK(img);
+  const lienzo = (val) => {                                       // arreglo -> canvas en grises
+    const c = document.createElement('canvas'); c.width = c.height = N;
+    const g = c.getContext('2d'), d = g.createImageData(N, N);
+    let mx = 0; for (const v of val) mx = Math.max(mx, v);
+    for (let i = 0; i < N * N; i++) { const v = Math.min(255, 255 * val[i] / mx); d.data[4 * i] = d.data[4 * i + 1] = d.data[4 * i + 2] = v; d.data[4 * i + 3] = 255; }
+    g.putImageData(d, 0, 0); return c;
+  };
+  const kl = new Float64Array(N * N);                             // espacio k centrado, en escala log
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = y * N + x, j = ((y + N / 2) % N) * N + (x + N / 2) % N;
+    kl[j] = Math.log(1 + Math.hypot(K.re[i], K.im[i]));
+  }
+  const filtrada = (keep) => { const r = RM.fromK(K, keep); return lienzo(r.re.map((v, i) => Math.hypot(v, r.im[i]))); };
+  CEREBRO = {img: lienzo(img), k: lienzo(kl),
+    centro: filtrada((fx, fy) => Math.hypot(fx, fy) <= 10 ? 1 : 0),
+    borde: filtrada((fx, fy) => Math.hypot(fx, fy) > 10 ? 1 : 0),
+    radios: [4, 8, 16, 32, 64, 128].map(R => filtrada((fx, fy) => Math.hypot(fx, fy) <= R ? 1 : 0))};
+  return CEREBRO;
+}
+
+/* ---------- escena 6: espacio k ---------- */
+function escena6(t, ta) {
+  ctx.fillStyle = gradV(0, H, [[0, '#0d1219'], [1, '#06080b']]); ctx.fillRect(0, 0, W, H);
+  const B = cerebro(), kx = 470, ky = 140, ks = 440;
+  const lin = t < 2.6 ? 2 * suave(rampa(t, 0.8, 2.0)) : 2 + 254 * rampa(t, 2.6, 6.4);   // líneas del centro hacia afuera
+  const tit = (txt, x, y, col = '#9fb4cc') => { ctx.fillStyle = col; ctx.font = "700 20px 'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif"; ctx.textAlign = 'center'; ctx.fillText(txt, x, y); };
+
+  // eco que llega (izquierda)
+  rr(70, 250, 320, 220, 14, 'rgba(42,31,69,.9)', COL.rec, 3);
+  tit('Eco recibido', 230, 282, COL.rec);
+  const lado = Math.min(1, lin / 256), amp = t < 6.4 ? 1 - 0.85 * lado : 0.15;
+  ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 2.5; ctx.beginPath();
+  for (let i = 0; i <= 280; i += 2) {
+    const u = (i - 140) / 40, y = 370 - 70 * amp * Math.exp(-u * u) * Math.cos(u * 6 + ta * 3);
+    i === 0 ? ctx.moveTo(90 + i, y) : ctx.lineTo(90 + i, y);
+  }
+  ctx.stroke();
+  if (t < 6.4) {                                                   // flecha hacia la línea que se escribe
+    const fila = 128 + (Math.floor(lin / 2) % 2 ? 1 : -1) * lin / 2, yF = ky + ks * Math.min(255, Math.max(0, fila)) / 256;
+    ctx.strokeStyle = 'rgba(255,226,122,.7)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(392, 360); ctx.lineTo(kx - 8, yF); ctx.stroke();
+  }
+
+  // espacio k que se llena
+  rr(kx - 6, ky - 6, ks + 12, ks + 12, 8, '#05070a', '#5a6c84', 3);
+  const n = Math.round(Math.min(256, lin)), y0 = 128 - Math.floor(n / 2);
+  if (n > 0) ctx.drawImage(B.k, 0, y0, 256, n, kx, ky + ks * y0 / 256, ks, ks * n / 256);
+  tit('Espacio k', kx + ks / 2, ky - 18);
+
+  // centro y bordes
+  const aC = suave(rampa(t, 6.6, 7.2)), aB = suave(rampa(t, 8.2, 8.8));
+  const cxk = kx + ks / 2, cyk = ky + ks / 2, rc = ks * 10 / 256;
+  if (aC > 0) {
+    ctx.save(); ctx.globalAlpha = aC; ctx.strokeStyle = COL.b0; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(cxk, cyk, rc, 0, 7); ctx.stroke();
+    ctx.drawImage(B.centro, 990, 150, 210, 210); ctx.strokeRect(990, 150, 210, 210);
+    tit('Solo el centro: contraste', 1095, 388, COL.b0); ctx.restore();
+  }
+  if (aB > 0) {
+    ctx.save(); ctx.globalAlpha = aB; ctx.strokeStyle = COL.grad; ctx.lineWidth = 3; ctx.setLineDash([8, 6]);
+    ctx.strokeRect(kx + 4, ky + 4, ks - 8, ks - 8); ctx.setLineDash([]);
+    ctx.drawImage(B.borde, 990, 410, 210, 210); ctx.strokeRect(990, 410, 210, 210);
+    tit('Solo los bordes: detalle', 1095, 648, COL.grad); ctx.restore();
+  }
+}
+
+/* ---------- escena 7: Fourier ---------- */
+const RAYAS = document.createElement('canvas'); RAYAS.width = RAYAS.height = 128;
+function dibujarRayas(fx, fy) {
+  const g = RAYAS.getContext('2d'), d = g.createImageData(128, 128);
+  for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
+    const v = 128 + 120 * Math.cos(2 * Math.PI * (fx * x + fy * y) / 128), i = 4 * (y * 128 + x);
+    d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255;
+  }
+  g.putImageData(d, 0, 0);
+}
+function escena7(t, ta) {
+  ctx.fillStyle = gradV(0, H, [[0, '#0d1219'], [1, '#06080b']]); ctx.fillRect(0, 0, W, H);
+  const B = cerebro();
+  const tx = (txt, x, y, col = '#9fb4cc', tam = 20, al = 'center') => { ctx.fillStyle = col; ctx.font = `700 ${tam}px 'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif`; ctx.textAlign = al; ctx.fillText(txt, x, y); };
+  const aA = 1 - suave(rampa(t, 5.6, 6.1)), aB = suave(rampa(t, 5.9, 6.4));
+
+  if (aA > 0) {                      // parte A: el origen, el calor y las ondas
+    ctx.save(); ctx.globalAlpha = aA;
+    tx('Joseph Fourier · 1822 · estudiaba cómo se reparte el calor', 640, 120, '#e8edf3', 24);
+    const gb = ctx.createLinearGradient(170, 0, 1110, 0);
+    gb.addColorStop(0, '#ff5a2a'); gb.addColorStop(0.5, '#7a3a2a'); gb.addColorStop(1, '#2a3a52');
+    rr(170, 150, 940, 50, 12, gb, '#5a6c84', 3);
+    for (let i = 0; i < 4; i++) {                                    // llama que calienta la punta
+      const fx = 150 + Math.sin(ta * 9 + i) * 6;
+      ctx.fillStyle = ['#ffb03a', '#ff7a2a', '#ffd86a', '#ff5a2a'][i];
+      ctx.beginPath(); ctx.ellipse(fx, 236 - i * 6, 14 - i * 2, 28 - i * 4, 0, 0, 7); ctx.fill();
+    }
+    const comp = [[1, 1, '#4cc2ff'], [3, 1 / 3, '#5fe0a8'], [5, 1 / 5, '#c79bff']];
+    const yW = 420, xL = 170, wW = 940;
+    const curva = (fn, col, gro) => { ctx.strokeStyle = col; ctx.lineWidth = gro; ctx.beginPath();
+      for (let i = 0; i <= wW; i += 3) { const y = yW - 110 * fn(i / wW * 2 * Math.PI); i ? ctx.lineTo(xL + i, y) : ctx.moveTo(xL + i, y); } ctx.stroke(); };
+    ctx.strokeStyle = '#2a3442'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(xL, yW); ctx.lineTo(xL + wW, yW); ctx.stroke();
+    const vis = comp.map((_, k) => suave(rampa(t, 2.8 + k * 0.8, 3.4 + k * 0.8)));
+    curva(u => comp.reduce((s, [n, a]) => s + a * Math.sin(n * u), 0), 'rgba(232,237,243,.9)', 4);
+    tx('Una forma complicada…', xL, 290, '#e8edf3', 20, 'left');
+    if (vis[0] > 0) {
+      comp.forEach(([n, a, col], k) => { if (vis[k] <= 0) return; ctx.globalAlpha = aA * vis[k];
+        curva(u => a * Math.sin(n * u) * 0.9, col, 2.5); });
+      ctx.globalAlpha = aA * vis[0];
+      tx('…es la suma de ondas simples', xL, 590, '#ffe27a', 20, 'left');
+      comp.forEach(([n, , col], k) => { ctx.globalAlpha = aA * vis[k]; tx(['lenta', 'media', 'rápida'][k], xL + 420 + k * 130, 590, col, 20, 'left'); });
+    }
+    ctx.restore();
+  }
+
+  if (aB > 0) {                      // parte B: lo mismo en dos dimensiones
+    ctx.save(); ctx.globalAlpha = aB;
+    const kx = 90, ky = 190, ks = 330, sx = 500, ix = 880, s = 300, y0 = 205;
+    ctx.drawImage(B.k, kx, ky, ks, ks); ctx.strokeStyle = '#5a6c84'; ctx.lineWidth = 3; ctx.strokeRect(kx, ky, ks, ks);
+    tx('Espacio k', kx + ks / 2, ky - 16);
+    // paso 3: un punto del k = un patrón de rayas
+    const u = rampa(t, 6.3, 8.4), fx = Math.round(1 + 14 * u), fy = Math.round(-2 + 9 * u);
+    const aP = 1 - suave(rampa(t, 8.6, 9.0)), aI = suave(rampa(t, 8.6, 9.2)), aF = suave(rampa(t, 12.6, 13.2));
+    if (aP > 0) {
+      dibujarRayas(fx, fy);
+      ctx.globalAlpha = aB * aP;
+      const px = kx + ks / 2 + fx * ks / 256 * 4, py = ky + ks / 2 + fy * ks / 256 * 4;
+      ctx.fillStyle = '#ffe27a'; ctx.beginPath(); ctx.arc(px, py, 8, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px + 10, py); ctx.lineTo(sx - 10, y0 + s / 2); ctx.stroke();
+      ctx.imageSmoothingEnabled = true; ctx.drawImage(RAYAS, sx, y0, s, s); ctx.strokeRect(sx, y0, s, s);
+      tx(fx * fx + fy * fy < 40 ? 'Cerca del centro: rayas anchas' : 'Lejos del centro: rayas finas', sx + s / 2, y0 + s + 34, '#ffe27a');
+    }
+    // paso 4: sumando rayas aparece la imagen
+    if (aI > 0 && aF < 1) {
+      ctx.globalAlpha = aB * aI * (1 - aF);
+      const idx = Math.min(5, Math.floor(rampa(t, 9.0, 12.2) * 6));
+      const r = [4, 8, 16, 32, 64, 128][idx];
+      ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(kx + ks / 2, ky + ks / 2, Math.min(ks / 2 * 1.41, r * ks / 256), 0, 7); ctx.stroke();
+      ctx.drawImage(B.radios[idx], sx + 60, y0 - 10, s + 20, s + 20);
+      tx(idx < 2 ? 'Pocas rayas: borrosa' : idx < 5 ? 'Más rayas: más detalle' : 'Todas: la imagen nítida', sx + 230, y0 + s + 44, '#ffe27a');
+    }
+    // paso 5: la computadora lo hace de una vez
+    if (aF > 0) {
+      ctx.globalAlpha = aB * aF;
+      ctx.strokeStyle = '#ffe27a'; ctx.fillStyle = '#ffe27a'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(450, 355); ctx.lineTo(820, 355); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(840, 355); ctx.lineTo(812, 337); ctx.lineTo(812, 373); ctx.closePath(); ctx.fill();
+      tx('Transformada de Fourier', 635, 335, '#ffe27a', 24);
+      tx('(la computadora, en un instante)', 635, 392, '#9fb4cc', 18);
+      ctx.drawImage(B.img, ix, ky, ks, ks); ctx.strokeStyle = '#5a6c84'; ctx.lineWidth = 3; ctx.strokeRect(ix, ky, ks, ks);
+      tx('Imagen', ix + ks / 2, ky - 16);
+      tx('1975: Richard Ernst la usa para armar imágenes de resonancia', 640, 600, '#e8edf3', 22);
+    }
+    ctx.restore();
+  }
+}
+
+/* ---------- escena 8: SAR ---------- */
+function persona(x, y, esc, calor) {               // silueta de pie, con brillo naranja según el calor
+  ctx.save(); ctx.translate(x, y); ctx.scale(esc, esc);
+  if (calor > 0) { ctx.shadowColor = `rgba(255,120,40,${calor})`; ctx.shadowBlur = 40; }
+  ctx.fillStyle = calor > 0 ? `rgb(${227 + 28 * calor},${178 - 60 * calor},${148 - 80 * calor})` : '#e3b294';
+  ctx.beginPath(); ctx.arc(0, -150, 26, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(-34, -118, 68, 120, 18); ctx.fill();
+  ctx.fillRect(-58, -110, 20, 100); ctx.fillRect(38, -110, 20, 100);
+  ctx.fillRect(-30, 0, 24, 120); ctx.fillRect(6, 0, 24, 120);
+  ctx.restore();
+}
+function escena8(t, ta) {
+  ctx.fillStyle = gradV(0, H, [[0, '#0d1219'], [1, '#06080b']]); ctx.fillRect(0, 0, W, H);
+  const tx = (txt, x, y, col = '#9fb4cc', tam = 20, al = 'center') => { ctx.fillStyle = col; ctx.font = `700 ${tam}px 'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif`; ctx.textAlign = al; ctx.fillText(txt, x, y); };
+  const f = (a, b) => suave(rampa(t, a, b)), fuera = (a, b) => 1 - suave(rampa(t, a, b));
+
+  // pasos 1 y 2: ficha de registro y el pulso que calienta
+  const a12 = fuera(5.2, 5.7);
+  if (a12 > 0) {
+    ctx.save(); ctx.globalAlpha = a12;
+    rr(110, 170, 420, 330, 16, '#141c27', '#5a6c84', 3);
+    tx('Registro del paciente', 320, 210, '#e8edf3', 24);
+    const campo = (et, val, y, a0) => {
+      tx(et, 140, y, '#9fb4cc', 20, 'left');
+      rr(290, y - 28, 210, 40, 8, '#0b0f15', COL.b0, 2);
+      const n = Math.floor(val.length * rampa(t, a0, a0 + 0.8));
+      tx(val.slice(0, n) + (n < val.length && Math.sin(ta * 8) > 0 ? '|' : ''), 306, y, '#e8edf3', 22, 'left');
+    };
+    campo('Peso', '75 kg', 280, 0.4); campo('Altura', '1,75 m', 350, 1.2);
+    tx('Sin estos datos el examen no arranca', 320, 450, '#ffb03a', 18);
+    const calor = f(2.8, 4.8);
+    persona(860, 440, 1.3, calor * 0.9);
+    if (t > 2.5) for (let k = 0; k < 3; k++) {                 // ondas de RF hacia el cuerpo
+      const r = ((ta * 90 + k * 60) % 180) + 30;
+      ctx.strokeStyle = `rgba(56,201,176,${(1 - r / 210) * f(2.5, 2.9)})`; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(860, 300, r + 120, Math.PI * 0.75, Math.PI * 1.25); ctx.stroke();
+      ctx.beginPath(); ctx.arc(860, 300, r + 120, -Math.PI * 0.25, Math.PI * 0.25); ctx.stroke();
+    }
+    ctx.globalAlpha = a12 * f(2.6, 3.0); tx('Pulso de RF → un poco de calor', 860, 652, COL.rf, 22);
+    ctx.restore();
+  }
+
+  // paso 3: el más grande absorbe más energía, pero tiene más kilos para repartirla (Qian 2013; mismo color a propósito)
+  const a3 = f(5.5, 6.0) * fuera(8.2, 8.7);
+  if (a3 > 0) {
+    ctx.save(); ctx.globalAlpha = a3;
+    rr(225, 90, 830, 70, 14, '#141c27', '#ffe27a', 3);
+    tx('SAR = energía de RF por segundo ÷ kilos del paciente   (W/kg)', 640, 134, '#ffe27a', 26);
+    const dos = [[400, 0.85, 'Más chico', 'menos energía ÷ menos kilos', 4], [880, 1.25, 'Más grande', 'más energía ÷ más kilos', 9]];
+    for (const [x, e, quien, cuenta, grosor] of dos) {
+      const yc = 440 - 50 * e;
+      for (let k = 0; k < 3; k++) {                            // ondas de RF: más gruesas donde se absorbe más energía
+        const r = (ta * 45 + k * 25) % 75;
+        ctx.strokeStyle = `rgba(56,201,176,${(r / 75) * f(6.0, 6.5)})`; ctx.lineWidth = grosor;
+        for (const a of [0, Math.PI]) { ctx.beginPath(); ctx.arc(x, yc, (148 - r) * e, a - 0.6, a + 0.6); ctx.stroke(); }
+      }
+      persona(x, 440, e, 0.6 * f(6.2, 7.2));
+      tx(quien, x, 632, '#e8edf3', 24);
+      tx(cuenta, x, 662, COL.b0, 20);
+    }
+    ctx.globalAlpha = a3 * f(7.2, 7.7);
+    tx('Con el peso solo no se sabe quién recibe más SAR', 640, 702, '#ffb03a', 22);
+    ctx.restore();
+  }
+
+  // pasos 4 y 5: medidor con las zonas de la norma
+  const a45 = f(8.5, 9.0);
+  if (a45 > 0) {
+    ctx.save(); ctx.globalAlpha = a45;
+    const mx = 400, my = 470, R = 240, maxV = 6;
+    const angV = (v) => Math.PI + Math.PI * v / maxV;
+    const zona = (v0, v1, col) => { ctx.strokeStyle = col; ctx.lineWidth = 34; ctx.beginPath(); ctx.arc(mx, my, R, angV(v0), angV(v1)); ctx.stroke(); };
+    zona(0, 2, '#2f9e6a'); zona(2, 4, '#d9a227'); zona(4, 6, '#c8452f');
+    const az = f(10.8, 11.4);
+    ctx.globalAlpha = a45 * az;
+    for (const [v, txt] of [[0, '0'], [2, '2'], [4, '4']]) { const a = angV(v); tx(txt, mx + Math.cos(a) * (R + 40), my + Math.sin(a) * (R + 40) + 8, '#e8edf3', 22); }
+    tx('W/kg', mx, my + 50, '#9fb4cc', 20);
+    ctx.globalAlpha = a45;
+    // la aguja sube con cada factor (ilustrativo), y depende del campo elegido
+    const fac = [f(9.0, 9.4), f(9.6, 10.0), f(10.2, 10.6)];
+    const v = (estado.b0 > 1 ? 0.75 : 0.2) * (0.6 + 0.8 * fac[0]) * (0.7 + 0.6 * fac[1]) * (0.7 + 0.6 * fac[2]) + 0.04 * Math.sin(ta * 3);
+    const a = angV(Math.min(maxV, v));
+    ctx.strokeStyle = '#e8edf3'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + Math.cos(a) * (R - 30), my + Math.sin(a) * (R - 30)); ctx.stroke();
+    ctx.fillStyle = '#e8edf3'; ctx.beginPath(); ctx.arc(mx, my, 12, 0, 7); ctx.fill();
+    const lista = [['Más campo (' + tesla() + ')', 'a 1,5 T, bastante más que a 0,55 T'], ['Ángulos más grandes', 'los 180° del TSE calientan más'], ['Pulsos más seguidos', 'TR corto, muchos cortes o ecos']];
+    lista.forEach(([a1, a2], k) => { ctx.globalAlpha = a45 * fac[k] * (1 - az); tx('▲ ' + a1, 760, 260 + k * 90, '#ffe27a', 24, 'left'); tx(a2, 790, 290 + k * 90, '#9fb4cc', 19, 'left'); });
+    if (az > 0) {
+      ctx.globalAlpha = a45 * az;
+      const filas = [['#2f9e6a', 'Normal', 'cuerpo entero hasta 2 W/kg'], ['#d9a227', 'Primer nivel', 'hasta 4 W/kg, con vigilancia'], ['#9fb4cc', 'Cabeza', 'hasta 3,2 W/kg']];
+      filas.forEach(([col, a1, a2], k) => { ctx.fillStyle = col; ctx.fillRect(740, 236 + k * 80, 22, 22); tx(a1, 776, 256 + k * 80, '#e8edf3', 24, 'left'); tx(a2, 776, 284 + k * 80, '#9fb4cc', 19, 'left'); });
+      tx('Promediado en 6 minutos. Si un protocolo se pasa,', 740, 510, '#ffb03a', 19, 'left');
+      tx('el equipo avisa y no lo deja arrancar.', 740, 536, '#ffb03a', 19, 'left');
+    }
+    ctx.restore();
+  }
+}
+
+/* ---------- escena 9: ancho de banda ----------
+   La puerta: la señal que entra es siempre la misma; cuanto más ancha la puerta, más ruido se cuela.
+   Ancho de la puerta y ruido van juntos como en la realidad: ruido ∝ √(ancho de banda); lectura ∝ 1 ÷ ancho de banda. */
+const E9 = {px: 450, yc: 300, gMin: 44, gMax: 264, ix: 800, iy: 120, is: 380};
+const RUIDO9 = (() => {          // bolitas de ruido con semilla fija: carril (y), arranque y velocidad
+  let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  return Array.from({length: 130}, () => ({y: (rnd() - 0.5) * 330, x0: rnd(), v: 0.16 + 0.1 * rnd(), r: 3 + 2 * rnd()}));
+})();
+let RUIDOSAS = null, FILA9 = null;
+function ruidosas() {            // el mismo cerebro con 8 niveles de ruido, de puerta angosta a puerta ancha
+  if (RUIDOSAS) return RUIDOSAS;
+  const N = 256, d0 = cerebro().img.getContext('2d').getImageData(0, 0, N, N).data;
+  let s = 5; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const gauss = () => Math.sqrt(-2 * Math.log(rnd())) * Math.cos(2 * Math.PI * rnd());
+  const n1 = Array.from({length: N * N}, gauss), n2 = Array.from({length: N * N}, gauss);
+  RUIDOSAS = Array.from({length: 8}, (_, k) => {
+    const sg = 15 * Math.sqrt(1 + (E9.gMax / E9.gMin - 1) * k / 7);
+    const c = document.createElement('canvas'); c.width = c.height = N;
+    const g = c.getContext('2d'), d = g.createImageData(N, N);
+    for (let i = 0; i < N * N; i++) { const v = Math.hypot(d0[4 * i] + sg * n1[i], sg * n2[i]); d.data[4 * i] = d.data[4 * i + 1] = d.data[4 * i + 2] = v; d.data[4 * i + 3] = 255; }
+    g.putImageData(d, 0, 0); return c;
+  });
+  FILA9 = Array.from({length: 10}, (_, c) => { let m = 0, n = 0; for (let x = Math.floor(c * 25.6); x < (c + 1) * 25.6 && x < N; x++) for (let y = 124; y < 132; y++) { m += d0[4 * (y * N + x)]; n++; } return m / n; });
+  return RUIDOSAS;
+}
+
+const BW9 = 60, AGUA9 = '#4cc2ff', GRASA9 = '#ff9d3c';               // puerta angosta = 60 Hz por casillero (ilustrativo); la ancha, 6 veces más
+const hzGrasa9 = () => 3.4 * 42.58 * estado.b0;                       // distancia agua-grasa en Hz, según el campo
+function muslo(x, y, w, sh) {    // corte de muslo esquemático: músculo, y grasa (aro y médula) corrida sh hacia la izquierda
+  const cx = x + w / 2, cy = y + w / 2, disco = (dx, R, r, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(cx + dx, cy, R * w, 0, 7); if (r) ctx.arc(cx + dx, cy, r * w, 0, 7); ctx.fill('evenodd'); };
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, w); ctx.clip();
+  ctx.fillStyle = '#000'; ctx.fillRect(x, y, w, w);
+  disco(0, 0.3, 0.1, '#6d7680');
+  ctx.globalCompositeOperation = 'lighter';
+  disco(-sh, 0.39, 0.3, '#c4772c'); disco(-sh, 0.065, 0, '#c4772c');
+  ctx.restore();
+  ctx.strokeStyle = '#5a6c84'; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, w);
+}
+let BORROSAS = null;
+function borrosas() {            // tren largo y tren corto: los ecos tardíos (bordes del k en fase) llegan más débiles; exagerado para que se note
+  if (BORROSAS) return BORROSAS;
+  const d = cerebro().img.getContext('2d').getImageData(0, 0, 256, 256).data, im = new Float64Array(65536);
+  for (let i = 0; i < 65536; i++) im[i] = d[4 * i];
+  const K = RM.toK(im);
+  return BORROSAS = [660, 260].map(largo => {
+    const r = RM.fromK(K, (fx, fy) => Math.exp(-5 * largo / 420 * Math.abs(fy) / 128));
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d'), o = g.createImageData(256, 256);
+    let mx = 0; for (let i = 0; i < 65536; i++) mx = Math.max(mx, r.re[i]);
+    for (let i = 0; i < 65536; i++) { o.data[4 * i] = o.data[4 * i + 1] = o.data[4 * i + 2] = 255 * r.re[i] / mx; o.data[4 * i + 3] = 255; }
+    g.putImageData(o, 0, 0); return c;
+  });
+}
+const PER9 = {x0: 330, x1: 950, y: 640};                               // riel de la perilla (paso 6)
+let perilla9 = null;                                                   // null = se mueve sola; número (0 a 1) = la movió el docente
+
+function escena9(t, ta) {
+  ctx.fillStyle = gradV(0, H, [[0, '#0d1219'], [1, '#06080b']]); ctx.fillRect(0, 0, W, H);
+  const tx = (txt, x, y, col = '#9fb4cc', tam = 20, al = 'center') => { ctx.fillStyle = col; ctx.font = `700 ${tam}px 'IBM Plex Sans Condensed','IBM Plex Sans',sans-serif`; ctx.textAlign = al; ctx.fillText(txt, x, y); ctx.textAlign = 'left'; };
+  const f = (a, b) => suave(rampa(t, a, b));
+  const {px, yc, gMin, gMax, ix, iy, is} = E9, SEN = '#ffe27a', RUI = '#ff7a6b', BW = '#5fe0a8';
+  const im = ruidosas();
+  const abre = f(7.0, 9.4), g = gMin + (gMax - gMin) * abre;       // la puerta, de angosta a ancha
+
+  // imagen (a la derecha, pasos 1 a 3)
+  const a13 = 1 - f(10.0, 10.5);
+  ctx.save(); ctx.globalAlpha = a13;
+  ctx.drawImage(im[Math.round(7 * abre)], ix, iy, is, is);
+  ctx.strokeStyle = '#5a6c84'; ctx.lineWidth = 2; ctx.strokeRect(ix, iy, is, is);
+  ctx.restore();
+
+  // paso 1: el eco se reparte en casilleros de frecuencia, uno por píxel
+  const a1 = 1 - f(3.0, 3.6);
+  if (a1 > 0) {
+    ctx.save(); ctx.globalAlpha = a1;
+    rr(90, 190, 400, 230, 14, 'rgba(42,31,69,.9)', COL.rec, 3);
+    tx('Eco recibido: muchas frecuencias juntas', 290, 224, COL.rec);
+    ctx.strokeStyle = SEN; ctx.lineWidth = 2.5; ctx.beginPath();
+    for (let i = 0; i <= 350; i += 2) { const u = (i - 175) / 62, y = 325 - 62 * Math.exp(-u * u) * Math.cos(u * 8 + ta * 3); i ? ctx.lineTo(115 + i, y) : ctx.moveTo(115, y); }
+    ctx.stroke();
+    const yF = iy + is / 2, w = is / 10, yB = iy + is + 26, aC = f(0.8, 1.6), aU = f(1.9, 2.5);
+    ctx.globalAlpha = a1 * aC;
+    ctx.strokeStyle = SEN; ctx.lineWidth = 3; ctx.strokeRect(ix, yF - 7, is, 14);                     // la línea que se está armando
+    ctx.beginPath(); ctx.moveTo(500, 305); ctx.lineTo(ix - 16, yF); ctx.stroke();
+    ctx.fillStyle = SEN; ctx.beginPath(); ctx.moveTo(ix - 4, yF); ctx.lineTo(ix - 20, yF - 9); ctx.lineTo(ix - 20, yF + 9); ctx.fill();
+    for (let c = 0; c < 10; c++) { const v = Math.round(FILA9[c]); rr(ix + c * w + 2, yB, w - 4, 34, 3, `rgb(${v},${v},${v})`, '#8b9bb0', 1.5); }
+    tx('frecuencia más baja', ix, yB + 58, '#9fb4cc', 16, 'left'); tx('más alta', ix + is, yB + 58, '#9fb4cc', 16, 'right');
+    ctx.globalAlpha = a1 * aU;
+    const xU = ix + 3 * w;
+    ctx.fillStyle = 'rgba(95,224,168,.22)'; ctx.fillRect(xU, iy, w, is);
+    rr(xU + 1, yB - 2, w - 2, 38, 3, null, BW, 4);
+    ctx.strokeStyle = BW; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(xU, yB + 17); ctx.lineTo(716, yB + 17); ctx.stroke();
+    tx('Un casillero = un píxel', 706, yB + 10, BW, 22, 'right');
+    tx('Su ancho en Hz = ancho de banda', 706, yB + 38, BW, 22, 'right');
+    ctx.restore();
+  }
+
+  // pasos 2 y 3: la puerta
+  const a2 = f(3.4, 4.0) * a13;
+  if (a2 > 0) {
+    ctx.save(); ctx.globalAlpha = a2;
+    const yA = yc - g / 2, yZ = yc + g / 2, y0 = 120, y1 = 480;
+    for (const p of RUIDO9) {
+      const u = (p.x0 + ta * p.v) % 1, y = yc + p.y, pasa = Math.abs(p.y) < g / 2 - 5;
+      const viaje = 60 + u * (ix - 80), tope = px - 24;
+      const x = pasa || viaje < tope ? viaje : 2 * tope - viaje;                                    // la que no entra, rebota
+      const al = pasa ? Math.min(1, u * 8, (1 - u) * 8) : viaje < tope ? Math.min(1, u * 8) : Math.max(0, 1 - (viaje - tope) / 90);
+      if (al <= 0) continue;
+      ctx.globalAlpha = a2 * al * 0.9; ctx.fillStyle = RUI; ctx.beginPath(); ctx.arc(x, y, p.r, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = a2;
+    ctx.strokeStyle = SEN; ctx.lineWidth = 4; ctx.beginPath();                                       // la señal: siempre entra entera
+    for (let x = 60; x <= ix - 24; x += 3) { const y = yc + 12 * Math.sin(x / 15 - ta * 6); x === 60 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+    ctx.stroke();
+    ctx.fillStyle = SEN; ctx.beginPath(); ctx.moveTo(ix - 6, yc); ctx.lineTo(ix - 26, yc - 11); ctx.lineTo(ix - 26, yc + 11); ctx.fill();
+    rr(px - 15, y0, 30, yA - y0, 4, '#33506b', '#7fa6c9', 2); rr(px - 15, yZ, 30, y1 - yZ, 4, '#33506b', '#7fa6c9', 2);
+    ctx.strokeStyle = BW; ctx.lineWidth = 3; ctx.beginPath();                                        // cota de la abertura
+    ctx.moveTo(px + 34, yA); ctx.lineTo(px + 34, yZ); ctx.moveTo(px + 26, yA); ctx.lineTo(px + 42, yA); ctx.moveTo(px + 26, yZ); ctx.lineTo(px + 42, yZ); ctx.stroke();
+    tx('Ancho de banda', px, 104, BW, 22);
+    rr(66, 128, 92, 30, 6, 'rgba(10,14,20,.88)'); tx('Ruido', 112, 150, RUI, 22);
+    rr(66, yc - 54, 92, 30, 6, 'rgba(10,14,20,.88)'); tx('Señal', 112, yc - 32, SEN, 22);
+    tx(abre < 0.5 ? 'Imagen limpia' : 'Imagen con más ruido', ix + is / 2, iy + is + 34, '#e8edf3', 24);
+
+    // tiempo de lectura: la ventana es inversa al ancho de banda y el eco se estira con ella
+    const xL = 60, wL = 640 * gMin / g, yL = 566;
+    tx('Tiempo de lectura del eco', xL, 522, '#9fb4cc', 20, 'left');
+    rr(xL, yL - 30, 640, 60, 6, 'rgba(255,255,255,.04)', '#2f3b49', 1.5);
+    rr(xL, yL - 30, wL, 60, 6, 'rgba(76,194,255,.16)', COL.b0, 2.5);
+    ctx.strokeStyle = SEN; ctx.lineWidth = 2.2; ctx.beginPath();
+    for (let i = 0; i <= 200; i++) { const u = (i - 100) / 34, x = xL + 4 + (wL - 8) * i / 200, y = yL - 24 * Math.exp(-u * u) * Math.cos(u * 7); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.stroke();
+    tx(abre < 0.5 ? 'lento' : 'rápido', abre < 0.5 ? xL + 652 : xL + wL + 14, yL + 7, COL.b0, 22, 'left');
+    ctx.restore();
+  }
+
+  // paso 4: agua y grasa del mismo lugar caen en casilleros distintos
+  const a4 = f(10.4, 10.9) * (1 - f(14.0, 14.5));
+  if (a4 > 0) {
+    ctx.save(); ctx.globalAlpha = a4;
+    const xS = 50, wS = 720, xA = 588, va = f(11.6, 13.0), xG = xA - hzGrasa9() * va;   // 1 Hz = 1 punto de pantalla
+    [[110, BW9, 'Casilleros angostos (ancho de banda bajo)'], [390, 6 * BW9, 'Casilleros anchos (ancho de banda alto)']].forEach(([y, bw, tit]) => {
+      tx(tit, xS, y + 22, BW, 22, 'left');
+      const yB = y + 130, hB = 62;
+      for (let b = 0; b * bw < wS; b++) {
+        const deA = Math.floor(xA / bw) === b, deG = va > 0 && Math.floor(xG / bw) === b;
+        rr(xS + b * bw + 2, yB, bw - 4, hB, 4, deG && !deA ? 'rgba(255,157,60,.3)' : deA ? 'rgba(76,194,255,.25)' : '#10161d', deG && !deA ? GRASA9 : deA ? AGUA9 : '#46566a', deA || deG ? 3 : 1.5);
+      }
+      const bola = (x, yy, col, txt) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(xS + x, yy, 11, 0, 7); ctx.fill(); tx(txt, xS + x, yB - 14, col, 19); };
+      if (va > 0) {
+        bola(xG, yB + 43, GRASA9, xA - xG > 60 ? 'Grasa' : '');
+        if (xA - xG > 40) { ctx.strokeStyle = GRASA9; ctx.lineWidth = 2.5; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.moveTo(xS + xA - 8, yB + 43); ctx.lineTo(xS + xG + 14, yB + 43); ctx.stroke(); ctx.setLineDash([]); }
+      }
+      bola(xA, yB + 19, AGUA9, 'Agua');
+      muslo(880, y, 230, hzGrasa9() * va / bw * 6);
+    });
+    tx('más baja  ←  frecuencia  →  más alta', xS + wS / 2, 624, '#9fb4cc', 17);
+    tx('Muslo: grasa en naranja', 995, 656, GRASA9, 18);
+    ctx.restore();
+  }
+
+  // paso 5: con lectura corta los ecos se juntan
+  const a5 = f(14.4, 14.9) * (1 - f(18.0, 18.5));
+  if (a5 > 0) {
+    ctx.save(); ctx.globalAlpha = a5;
+    const B = borrosas(), x0 = 60, T2 = 420, corre = x0 + 720 * rampa(t, 14.9, 17.0);
+    [[110, 96, 'Lectura lenta: ecos separados', B[0], 'más borrosa'], [390, 16, 'Lectura rápida: ecos juntos', B[1], 'más nítida']].forEach(([y, ven, tit, img, res]) => {
+      const yE = y + 130, esp = ven + 36;                              // 36 = lo que ocupan el pulso y los gradientes, igual en los dos
+      tx(tit, x0, y + 22, BW, 22, 'left');
+      ctx.save(); ctx.beginPath(); ctx.rect(0, y + 30, corre, 230); ctx.clip();
+      ctx.strokeStyle = '#46566a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x0, yE); ctx.lineTo(x0 + 720, yE); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,226,122,.5)'; ctx.setLineDash([5, 6]); ctx.beginPath();
+      for (let x = 0; x <= 720; x += 6) { const yy = yE - 72 * Math.exp(-x / T2); x ? ctx.lineTo(x0 + x, yy) : ctx.moveTo(x0, yy); } ctx.stroke(); ctx.setLineDash([]);
+      for (let n = 1; n <= 5; n++) {
+        const c = x0 + n * esp, am = 72 * Math.exp(-n * esp / T2);
+        ctx.fillStyle = COL.rf; ctx.fillRect(c - esp / 2 - 4, yE - 60, 8, 60);
+        rr(c - ven / 2, yE - 78, ven, 156, 3, 'rgba(76,194,255,.14)', COL.b0, 1.5);
+        ctx.strokeStyle = SEN; ctx.lineWidth = 2; ctx.beginPath();
+        for (let i = 0; i <= 60; i++) { const u = (i - 30) / 11, yy = yE - am * Math.exp(-u * u) * Math.cos(u * 4), x = c + ven * (i - 30) / 60; i ? ctx.lineTo(x, yy) : ctx.moveTo(x, yy); }
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.globalAlpha = a5 * f(16.8, 17.4);
+      ctx.drawImage(img, 70, 60, 116, 116, 880, y, 230, 230); ctx.strokeStyle = '#5a6c84'; ctx.lineWidth = 2; ctx.strokeRect(880, y, 230, 230);
+      tx(res, 995, y + 254, '#e8edf3', 20); ctx.globalAlpha = a5;
+    });
+    ctx.fillStyle = COL.rf; ctx.fillRect(x0, 624, 8, 22); tx('pulso de 180°', x0 + 18, 642, COL.rf, 18, 'left');
+    rr(x0 + 170, 624, 22, 22, 3, 'rgba(76,194,255,.14)', COL.b0, 1.5); tx('lectura del eco', x0 + 202, 642, COL.b0, 18, 'left');
+    ctx.restore();
+  }
+
+  // paso 6: la perilla
+  const a6 = f(18.4, 18.9);
+  if (a6 > 0) {
+    ctx.save(); ctx.globalAlpha = a6;
+    const v = perilla9 !== null ? perilla9 : f(19.0, 20.8) - 0.65 * f(21.2, 22.6), r = 6 ** v, w = 270, y = 130;
+    const xs = [90, 505, 920], sh = hzGrasa9() / (BW9 * r);
+    ctx.drawImage(im[Math.round(7 * (r - 1) / 5)], xs[0], y, w, w); ctx.strokeStyle = '#5a6c84'; ctx.lineWidth = 2; ctx.strokeRect(xs[0], y, w, w);
+    muslo(xs[1], y, w, sh * 7);
+    rr(xs[2], y, w, w, 4, '#0a0f15', '#5a6c84', 2);
+    const wL = (w - 24) / r, xL = xs[2] + 12, yL = y + w / 2;
+    rr(xL, yL - 70, wL, 140, 4, 'rgba(76,194,255,.16)', COL.b0, 2.5);
+    ctx.strokeStyle = SEN; ctx.lineWidth = 2.2; ctx.beginPath();
+    for (let i = 0; i <= 160; i++) { const u = (i - 80) / 28, x = xL + 2 + (wL - 4) * i / 160, yy = yL - 56 * Math.exp(-u * u) * Math.cos(u * 6); i ? ctx.lineTo(x, yy) : ctx.moveTo(x, yy); }
+    ctx.stroke();
+    [['Ruido', RUI, Math.sqrt(r / 6)], ['Corrimiento de la grasa', GRASA9, sh / 3.62], ['Tiempo de lectura', COL.b0, 1 / r]].forEach(([n, col, m], k) => {
+      tx(n, xs[k] + w / 2, y - 18, col, 22);
+      rr(xs[k], y + w + 20, w, 18, 9, '#141b23', '#2f3b49', 1.5); rr(xs[k], y + w + 20, Math.max(18, w * Math.min(1, m)), 18, 9, col);
+    });
+    const {x0, x1, y: yP} = PER9, xP = x0 + v * (x1 - x0);
+    tx('Ancho de banda', (x0 + x1) / 2, yP - 48, BW, 24);
+    rr(x0, yP - 5, x1 - x0, 10, 5, '#26303b'); rr(x0, yP - 5, xP - x0, 10, 5, BW);
+    ctx.fillStyle = '#e8edf3'; ctx.beginPath(); ctx.arc(xP, yP, 17, 0, 7); ctx.fill(); ctx.strokeStyle = BW; ctx.lineWidth = 5; ctx.stroke();
+    tx('bajo', x0 - 32, yP + 8, '#e8edf3', 22, 'right'); tx('alto', x1 + 32, yP + 8, '#e8edf3', 22, 'left');
+    ctx.restore();
+  }
+}
+/* perilla del paso 6: se arrastra con el mouse o el dedo, o con las flechas ↑ y ↓ */
+const conPerilla = () => ESCENAS[estado.esc].dibujar === escena9 && estado.paso === 5;
+function moverPerilla(ev) {
+  const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) * W / r.width;
+  perilla9 = clamp((x - PER9.x0) / (PER9.x1 - PER9.x0), 0, 1);
+}
+cv.addEventListener('pointerdown', ev => {
+  const r = cv.getBoundingClientRect(), y = (ev.clientY - r.top) * H / r.height;
+  if (conPerilla() && Math.abs(y - PER9.y) < 45) { cv.setPointerCapture(ev.pointerId); moverPerilla(ev); }
+});
+cv.addEventListener('pointermove', ev => { if (cv.hasPointerCapture(ev.pointerId)) moverPerilla(ev); });
+
+/* ---------- lista de escenas ----------
+   Cada escena se parte en pasos: el paso i anima desde el fin del paso anterior hasta su `fin` y se frena solo.
+   El docente avanza con «Siguiente» (o el presentador inalámbrico). */
+const ESCENAS = [
+  {tit: 'El equipo', dibujar: escena1,
+   nota: 'Esquema simplificado en corte: las proporciones y la cantidad de bobinas no son las de un equipo real.',
+   pasos: [
+     {fin: 3.4, tit: 'Entra el paciente', txt: () => 'El paciente entra acostado sobre la camilla, con la bobina de cabeza puesta, hasta que la cabeza queda en el centro del imán.'},
+     {fin: 4.4, tit: 'Imán principal', txt: () => 'Es la capa más grande. Es superconductor y crea el campo B0, de ' + tesla() + ' en este equipo.'},
+     {fin: 5.8, tit: 'Bobinas de gradiente', txt: () => 'Más adentro, las bobinas de gradiente. Hacen que el campo sea un poco distinto según la posición, en x, y y z.'},
+     {fin: 7.2, tit: 'Bobina de RF', txt: () => 'La capa más cercana al paciente es la bobina de RF del cuerpo: emite el pulso de radiofrecuencia.'},
+     {fin: 8.6, tit: 'Bobina receptora', txt: () => 'Alrededor de la cabeza, la bobina receptora: es la antena que capta la señal que devuelven los protones.'},
+     {fin: 10.2, tit: 'Campo B0', txt: () => 'El imán principal está siempre encendido: su campo B0 (' + tesla() + ') va a lo largo del túnel, también con el equipo en reposo.'},
+   ]},
+
+  {tit: 'Protones en el imán', dibujar: escena2,
+   nota: 'Dibujo didáctico: los protones se muestran como flechitas y el giro va en cámara lenta.',
+   pasos: [
+     {fin: 2.5, tit: 'El agua del cuerpo', txt: () => 'Si miramos de cerca, el cuerpo está lleno de agua, y cada molécula de agua tiene dos hidrógenos. El protón de cada hidrógeno es como un imancito: sin campo, apuntan para cualquier lado.'},
+     {fin: 5.0, tit: 'Se acomodan con B0', txt: () => 'Dentro del imán, los protones se acomodan con el campo B0, como brújulas.'},
+     {fin: 7.5, tit: 'Giran como trompos', txt: () => 'No quedan quietos: giran alrededor de B0 como un trompo. Con más campo giran más rápido: probá cambiar entre 0,55 y 1,5 T arriba.'},
+     {fin: 10.0, tit: 'La suma', txt: () => 'Sumando todos los protones aparece una flecha grande en la dirección de B0. Esa flecha es la que el pulso de RF va a mover en la escena siguiente.'},
+   ]},
+  {tit: 'Pulso de RF y corte', dibujar: escena3,
+   nota: 'Dibujo didáctico: el giro va en cámara lenta.',
+   pasos: [
+     {fin: 2.5, tit: 'Elegimos un corte', txt: () => 'Con el gradiente prendido, cada altura de la cabeza tiene un campo un poco distinto. Así se puede elegir un solo corte.'},
+     {fin: 4.6, tit: 'Llega el pulso de RF', txt: () => 'La bobina de RF manda un pulso de radiofrecuencia. Solo los protones de ese corte giran al ritmo justo para absorberlo.'},
+     {fin: 7.5, tit: 'La flecha se inclina', txt: () => 'El pulso inclina la flecha grande: se va acostando mientras sigue girando, como un trompo que se tumba.'},
+     {fin: 10.0, tit: 'Giran todos juntos', txt: () => 'Ahora todos los protones del corte giran acostados y juntos, al mismo compás. Eso es lo que la antena va a poder escuchar.'},
+   ]},
+  {tit: 'Relajación', dibujar: escena4,
+   nota: 'Dibujo didáctico: la cantidad de protones y el giro no están a escala.',
+   pasos: [
+     {fin: 2.5, tit: 'Agua y hueso', txt: () => 'Después del pulso, los protones giran acostados. En el agua hay muchos protones de hidrógeno; en el hueso, muy pocos.'},
+     {fin: 5.0, tit: 'La antena escucha', txt: () => 'Al girar juntos, los protones mandan una señal de radio que capta la antena. Muchos protones, señal fuerte; pocos protones, señal débil.'},
+     {fin: 8.0, tit: 'Vuelven a su lugar', txt: () => 'Con el tiempo se desordenan y vuelven a pararse con B0. La señal se va apagando: eso es la relajación.'},
+     {fin: 10.0, tit: 'Brillo en la imagen', txt: () => 'Cuanto más señal, más claro el píxel: el agua se ve clara y el hueso oscuro.'},
+   ]},
+  {tit: 'Gradientes de fase y lectura', dibujar: escena5,
+   nota: 'Dibujo didáctico: cada reloj es un grupo de protones, visto girando junto con ellos.',
+   pasos: [
+     {fin: 2.5, tit: 'Todos iguales', txt: () => 'Después del pulso, todos los protones del corte giran juntos: sus agujas apuntan igual. Así no se sabe de dónde viene cada parte de la señal.'},
+     {fin: 5.0, tit: 'Gradiente de fase', txt: () => 'Un gradiente corto de arriba hacia abajo adelanta a unas filas y atrasa a otras. Al apagarlo, cada fila queda con su aguja corrida: la fase marca la fila.'},
+     {fin: 7.8, tit: 'Gradiente de lectura', txt: () => 'Mientras escuchamos, otro gradiente hace girar más rápido a las columnas de un lado que a las del otro: la velocidad marca la columna.'},
+     {fin: 10.0, tit: 'Todo mezclado', txt: () => 'La antena oye todo junto, una sola señal mezclada. Pero cada punto dejó su marca de fase y de velocidad, y con eso después se puede ubicar.'},
+   ]},
+  {tit: 'Espacio k', dibujar: escena6,
+   nota: 'El espacio k es el de verdad, calculado del cerebro de la escena 7 (fantoma BrainWeb). El orden de llenado es uno de varios posibles.',
+   pasos: [
+     {fin: 2.5, tit: 'Una línea por eco', txt: () => 'Cada eco que oye la antena se guarda como una línea en una grilla: el espacio k. Todavía no es una imagen.'},
+     {fin: 6.5, tit: 'Se llena línea por línea', txt: () => 'Para cada línea se cambia un poco el gradiente de fase y se repite. Así, eco tras eco, se completa la grilla.'},
+     {fin: 8.0, tit: 'El centro: contraste', txt: () => 'El centro del espacio k tiene la señal más fuerte. Solo con el centro se ve el contraste, pero borroso.'},
+     {fin: 10.0, tit: 'Los bordes: detalle', txt: () => 'Los bordes tienen poca señal pero traen los detalles finos. Solo con los bordes se ven los contornos.'},
+   ]},
+  {tit: 'Fourier: la imagen', dibujar: escena7,
+   nota: 'Las rayas y la imagen son las de verdad, calculadas del cerebro BrainWeb.',
+   pasos: [
+     {fin: 2.5, tit: 'Un matemático y el calor', txt: () => 'Fourier no pensaba en resonancia: hacia 1822 estudiaba cómo se reparte el calor en una barra. Para eso inventó una herramienta matemática.'},
+     {fin: 5.5, tit: 'Suma de ondas simples', txt: () => 'Su idea: cualquier forma, por complicada que sea, se puede armar sumando ondas simples, lentas y rápidas. Como un acorde, que es la suma de varias notas.'},
+     {fin: 8.5, tit: 'Cada punto del k, unas rayas', txt: () => 'En la imagen pasa lo mismo, en dos dimensiones. Cada punto del espacio k es un patrón de rayas: cerca del centro, rayas anchas; lejos, rayas finas.'},
+     {fin: 12.5, tit: 'Sumando rayas', txt: () => 'Sumando las rayas de todos los puntos aparece la imagen: con las del centro sale borrosa, y al sumar las de los bordes se vuelve nítida.'},
+     {fin: 15.0, tit: 'De la física a la resonancia', txt: () => 'La computadora hace esa suma de una vez: es la transformada de Fourier. En 1975 Richard Ernst la propuso para armar imágenes de resonancia, y así se hace hasta hoy.'},
+   ]},
+  {tit: 'SAR: el calor de la RF', dibujar: escena8,
+   nota: 'Los colores y la aguja son ilustrativos. Peso y energía absorbida: Qian y col., Med Phys 2013 (medido a 3 T). Límites de SAR: norma IEC 60601-2-33 (los mismos que usa el simulador en la pestaña 1).',
+   pasos: [
+     {fin: 2.5, tit: 'Peso y altura', txt: () => 'Antes de empezar, el equipo pide el peso y la altura del paciente (y la edad, el sexo y la posición). Sin esos datos el examen no se puede iniciar.'},
+     {fin: 5.0, tit: 'El pulso calienta', txt: () => 'Cada pulso de RF deja un poco de energía en el cuerpo, que se convierte en calor. Es muy poco, pero hay que controlarlo.'},
+     {fin: 8.0, tit: 'Cómo se calcula', txt: () => 'El SAR es la energía de RF que absorbe el cuerpo por segundo, dividida por los kilos: se mide en W/kg. Un paciente más grande absorbe más energía, pero también tiene más kilos para repartirla. Por eso el peso solo no alcanza: el equipo lo calcula con el peso, la altura y la posición.'},
+     {fin: 10.8, tit: 'Qué lo sube', txt: () => 'El SAR sube con el campo (mucho más a 1,5 T que a 0,55 T), con ángulos más grandes y con pulsos más seguidos. Probá cambiar el campo arriba.'},
+     {fin: 13.0, tit: 'Los límites', txt: () => 'La norma fija límites: en modo normal, 2 W/kg de cuerpo entero; en primer nivel, 4 W/kg; en la cabeza, 3,2 W/kg, promediados en 6 minutos. El equipo calcula el SAR con el peso y no deja pasar el límite.'},
+   ]},
+  {tit: 'Ancho de banda', dibujar: escena9,
+   nota: 'La puerta es una comparación: el ruido de la imagen y el tiempo de lectura cambian en la proporción real, pero los valores son ilustrativos. El corrimiento de la grasa y lo borroso están exagerados para que se vean.',
+   pasos: [
+     {fin: 3.0, tit: 'Un casillero por píxel', txt: () => 'El eco trae muchas frecuencias juntas. El equipo las reparte en casilleros, uno por píxel. Los Hz que abarca cada casillero son el ancho de banda.'},
+     {fin: 7.0, tit: 'Puerta angosta', txt: () => 'Pensalo como una puerta. Con ancho de banda bajo, la puerta es angosta: la señal pasa entera y entra poco ruido. A cambio, leer el eco lleva más tiempo.'},
+     {fin: 10.0, tit: 'Puerta ancha', txt: () => 'Con ancho de banda alto, la puerta se abre: el eco se lee mucho más rápido, pero la señal es la misma y se cuela más ruido. La imagen sale más granulada.'},
+     {fin: 14.0, tit: 'La grasa se corre', txt: () => 'La grasa gira un poco más lento que el agua, así que su frecuencia cae más abajo. Con casilleros angostos cae ' + (estado.b0 > 1 ? 'varios casilleros más allá' : 'en el casillero de al lado') + ' y aparece corrida; con casilleros anchos, casi no se nota. ' + (estado.b0 > 1 ? 'Probá pasar a 0,55 T: se corre mucho menos.' : 'A 1,5 T se corre casi tres veces más: por eso a 0,55 T se puede usar un ancho de banda bajo.')},
+     {fin: 18.0, tit: 'El tren de ecos', txt: () => 'En un TSE, cada eco se tiene que leer entre dos pulsos de 180°. Con lectura lenta, los ecos quedan separados y los últimos llegan débiles: la imagen sale más borrosa. Con lectura rápida se juntan y sale más nítida.'},
+     {fin: 23.0, tit: 'El balance', txt: () => 'No hay un valor perfecto: subir el ancho de banda corre menos la grasa y acorta la lectura, pero agrega ruido. Mové la perilla (con el mouse o con ↑ y ↓) y cambiá el campo.'},
+   ]},
+];
+
+/* ---------- interfaz ---------- */
+const lista = document.getElementById('lista');
+ESCENAS.forEach((e, i) => {
+  const li = document.createElement('li'), b = document.createElement('button');
+  b.innerHTML = '<b>' + (i + 1) + '</b>' + e.tit + (e.pendiente ? ' · pronto' : '');
+  b.disabled = !!e.pendiente;
+  b.onclick = () => irA(i);
+  li.appendChild(b); lista.appendChild(li);
+});
+const $ = id => document.getElementById(id);
+estado.paso = 0; estado.ta = 0; estado.todo = false; estado.espera = 0;
+const ESPERA_TODO = 4;            // en «Reproducir todo», segundos de lectura entre pasos
+const inicioPaso = (e, p) => p > 0 ? e.pasos[p - 1].fin : 0;
+
+function irA(esc, paso = 0) {
+  if (esc < 0 || esc >= ESCENAS.length || ESCENAS[esc].pendiente) return false;
+  estado.esc = esc; estado.paso = paso; estado.t = inicioPaso(ESCENAS[esc], paso);
+  estado.play = true; estado.espera = 0; perilla9 = null; armarPuntos(); refrescarUI(); return true;
+}
+function siguiente() {
+  const e = ESCENAS[estado.esc];
+  if (estado.play) { estado.t = e.pasos[estado.paso].fin; estado.play = false; refrescarUI(); return; }  // 1er toque: termina el paso
+  if (estado.paso < e.pasos.length - 1) irA(estado.esc, estado.paso + 1);
+  else if (!irA(estado.esc + 1)) { estado.todo = false; refrescarUI(); }   // la escena siguiente todavía no está
+}
+function anterior() {
+  if (estado.paso > 0) irA(estado.esc, estado.paso - 1);
+  else if (estado.esc > 0) { const p = ESCENAS[estado.esc - 1]; if (!p.pendiente) irA(estado.esc - 1, p.pasos.length - 1); }
+  else irA(0, 0);
+}
+function armarPuntos() {
+  const e = ESCENAS[estado.esc], cont = $('puntos');
+  cont.innerHTML = '';
+  e.pasos.forEach((p, i) => {
+    const b = document.createElement('button');
+    b.title = (i + 1) + '. ' + p.tit; b.onclick = () => irA(estado.esc, i);
+    cont.appendChild(b);
+  });
+}
+function refrescarUI() {
+  const e = ESCENAS[estado.esc];
+  [...lista.querySelectorAll('button')].forEach((b, i) => b.classList.toggle('on', i === estado.esc));
+  [...$('puntos').children].forEach((b, i) => { b.classList.toggle('on', i === estado.paso); b.classList.toggle('hecho', i < estado.paso); });
+  $('pTxt').textContent = 'Paso ' + (estado.paso + 1) + ' de ' + e.pasos.length;
+  $('bSig').classList.toggle('listo', !estado.play);
+  $('bTodo').classList.toggle('on', estado.todo);
+  $('bTodo').textContent = estado.todo ? 'Detener' : 'Reproducir todo';
+  const p = e.pasos[estado.paso];
+  $('tit').textContent = (estado.esc + 1) + '. ' + e.tit + ' · ' + p.tit;
+  $('exp').textContent = p.txt();
+  $('nota').textContent = e.nota || '';
+  cv.style.cursor = conPerilla() ? 'pointer' : ''; cv.style.touchAction = conPerilla() ? 'none' : '';
+}
+$('bSig').onclick = siguiente;
+$('bAnt').onclick = anterior;
+$('bTodo').onclick = () => { estado.todo = !estado.todo; estado.espera = 0; refrescarUI(); };
+$('bTxt').onclick = () => { $('cajaTexto').classList.toggle('oculto'); $('bTxt').classList.toggle('on', $('cajaTexto').classList.contains('oculto')); };
+$('bPant').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.querySelector('.escena').requestFullscreen(); };
+document.querySelectorAll('.campo button').forEach(b => b.onclick = () => {
+  estado.b0 = +b.dataset.b0;
+  document.querySelectorAll('.campo button').forEach(x => x.classList.toggle('on', x === b));
+  refrescarUI();
+});
+document.addEventListener('keydown', ev => {
+  const k = ev.key;
+  if (k === ' ' || k === 'ArrowRight' || k === 'PageDown' || k === 'Enter') { ev.preventDefault(); siguiente(); }
+  else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace') { ev.preventDefault(); anterior(); }
+  else if ((k === 'ArrowUp' || k === 'ArrowDown') && conPerilla()) { ev.preventDefault(); perilla9 = clamp((perilla9 === null ? 0.35 : perilla9) + (k === 'ArrowUp' ? 0.1 : -0.1), 0, 1); }
+  else if (k === 't' || k === 'T') $('bTxt').click();
+  else if (k === 'f' || k === 'F') $('bPant').click();
+});
+
+let ult = performance.now();
+function cuadro(ahora) {
+  const dt = Math.min(0.1, (ahora - ult) / 1000); ult = ahora;
+  estado.ta += dt;
+  const e = ESCENAS[estado.esc], fin = e.pasos[estado.paso].fin;
+  if (estado.play) {
+    estado.t += dt;
+    if (estado.t >= fin) { estado.t = fin; estado.play = false; refrescarUI(); }
+  } else if (estado.todo) {
+    estado.espera += dt;
+    if (estado.espera >= ESPERA_TODO) { estado.espera = 0; siguiente(); }
+  }
+  e.dibujar(estado.t, estado.ta);
+  requestAnimationFrame(cuadro);
+}
+/* para capturas: animacion.html?esc=2&paso=3 muestra el paso 3 de la escena 2 terminado; &b0=0.55 cambia el campo */
+const q = new URLSearchParams(location.search);
+if (q.has('b0')) { estado.b0 = +q.get('b0'); document.querySelectorAll('.campo button').forEach(x => x.classList.toggle('on', +x.dataset.b0 === estado.b0)); }
+if (q.has('esc')) estado.esc = +q.get('esc') - 1;
+armarPuntos();
+if (q.has('paso')) { estado.paso = +q.get('paso') - 1; estado.t = ESCENAS[estado.esc].pasos[estado.paso].fin; estado.play = false; }
+ajustarTamano(); window.addEventListener('resize', ajustarTamano);
+refrescarUI(); requestAnimationFrame(cuadro);
+</script>
+</body>
+</html>

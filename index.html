@@ -33,6 +33,7 @@
     <div class="botonera"><div class="seg" id="campoSeg" role="group" aria-label="Campo magnético"><span class="sub">Campo</span><button data-b="0.55">0,55 T</button><button data-b="1.5">1,5 T</button></div>
     <div class="seg" id="anatSeg" role="group" aria-label="Anatomía"><span class="sub">Anatomía</span><button data-a="cerebro">Cerebro</button><button data-a="rodilla">Rodilla</button><button id="btnDerrame" hidden title="Agrega líquido en los recesos de la rodilla">Con derrame</button><span id="anatNota" hidden>Esta pestaña usa el cerebro</span></div>
     <div class="seg" id="planoSeg" role="group" aria-label="Plano"><span class="sub">Plano</span><button data-p="axial">Axial</button><button data-p="coronal">Coronal</button><button data-p="sagital">Sagital</button></div>
+    <button class="btn" id="btnAnimaciones" data-ayuda="Nueve escenas paso a paso: cómo se forma la imagen.">Animaciones</button>
     <button class="btn" id="btnModo" title="Cambiar de modo">Modo: –</button></div>
   </div>
   <p class="mute">Mové los parámetros y mirá cómo cambia la imagen. <span id="descFantoma">Fantoma digital de cerebro axial (BrainWeb, a nivel de los ganglios de la base)</span>; los valores son aproximados y sirven para entender el porqué, no para copiar protocolos.</p>
@@ -403,6 +404,11 @@
   <p class="credito">© 2026 Lic. Roman J Periolo M.P. 10-00558-3 + Claude</p>
 </footer>
 
+<!-- Animaciones encima del simulador (js/animaciones.js) -->
+<div id="animCapa" role="dialog" aria-modal="true" aria-label="Animaciones" hidden>
+  <div class="anim-barra"><button class="btn pri" id="animVolver">← Volver al simulador</button></div>
+</div>
+
 <!-- Scripts comunes (no módulos ES) para que funcione con doble clic, sin servidor.
      El orden importa: cada archivo usa lo que definieron los anteriores. -->
 <script src="js/comun.js"></script>
@@ -442,6 +448,7 @@
 <script src="js/paciente.js"></script>
 <script src="js/diagrama-animado.js"></script>
 <script src="js/aviso-anatomia.js"></script>
+<script src="js/animaciones.js"></script>
 <script src="js/ayudas.js"></script>
 <script src="js/app.js"></script>
 </body>
